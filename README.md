@@ -21,10 +21,10 @@ Phòng nằm trong trình duyệt của chủ phòng, nên:
 
 Chọn **2 tướng** ở phòng chờ hoặc ở mục Chơi với máy.
 
-- Tướng chọn trước là chủ tướng, quyết định phe và giới tính. Dùng được kỹ năng của cả hai tướng.
+- Hai tướng phải cùng phe. Tướng chọn trước là chủ tướng, quyết định giới tính.
+- Mỗi người được chia tối đa 7 tướng, luôn có ít nhất một cặp cùng phe. Vì chỉ có 25 tướng nên bàn đông được chia ít hơn: 5 người thì 5 tướng, 6 người thì 4, 7–8 người thì 3. Chủ công luôn được 7. Dùng được kỹ năng của cả hai tướng.
 - Mỗi tướng góp nửa số máu gốc: tướng 4 máu tính 2, tướng 3 máu tính 1,5. Tổng là 3–4 máu.
 - Dư nửa máu thì nhận dấu **Âm Dương Ngư**, dùng một lần cả ván: rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.
-- Ghép Lưu Bị với Lục Tốn: Nhân Đức không kích hoạt Liên Doanh, để tránh cho bài vô hạn.
 - Ghép Tư Mã Ý với Chân Cơ: mỗi lượt chỉ được dùng Quỷ Tài một lần cho Lạc Thần của mình, để tránh rút bài vô hạn.
 
 ## Cập nhật trang

@@ -197,7 +197,7 @@ class Game {
     if ('btn' in a) return req.buttons && req.buttons.some(b => b.v === a.btn) ? { btn: a.btn } : null;
     if ('picks' in a) {
       const l = list(a.picks);
-      return req.picks && l && l.length >= req.pmin && l.length <= req.pmax && l.every(v => req.picks.some(x => x.v === v)) ? { picks: l } : null;
+      return req.picks && l && l.length >= req.pmin && l.length <= req.pmax && l.every(v => req.picks.some(x => x.v === v)) && (!req.sameFaction || l.every(h => HEROES[h].f === HEROES[l[0]].f)) ? { picks: l } : null;
     }
     if (a.order) {
       const t = list(a.order.top), b = list(a.order.bottom);
@@ -243,7 +243,7 @@ class Game {
   }
   draw(p, n, why) { if (!p.alive || n <= 0) return []; const c = this.top(n); p.hand.push(...c); this.log(`${this.nm(p)} rút ${c.length} lá${why ? ` (${why})` : ''}.`); return c; }
   /** Lấy bài khỏi tay/trang bị của p, đưa đến: 'table' | 'discard' | người chơi. */
-  async lose(p, ids, to, noRefill) {
+  async lose(p, ids, to) {
     let hand = 0, eq = 0; const got = [];
     for (const id of ids) {
       const i = p.hand.findIndex(c => c.id === id);
@@ -252,7 +252,7 @@ class Game {
     }
     if (to === 'table') this.table.push(...got); else if (to === 'discard') this.discard.push(...got); else to.hand.push(...got);
     if (p.alive) {
-      if (hand && !p.hand.length && !noRefill && this.is(p, 'luxun')) this.draw(p, 1, 'Liên Doanh');
+      if (hand && !p.hand.length && this.is(p, 'luxun')) this.draw(p, 1, 'Liên Doanh');
       if (eq && this.is(p, 'sunshangxiang')) this.draw(p, 2 * eq, 'Kiêu Cơ');
     }
     return got;
@@ -664,7 +664,7 @@ class Game {
     if (act !== 'rende' && a.cards.length) this.show(p, a.cards.map(i => this.cards[i]), sk);
     switch (act) {
       case 'rende': {
-        this.lean(p, t, 0.5); await this.lose(p, a.cards, t, true); // không kích hoạt Liên Doanh, tránh cho bài vô hạn khi ghép Lưu Bị với Lục Tốn
+        this.lean(p, t, 0.5); await this.lose(p, a.cards, t);
         const b = p.f.rende || 0; p.f.rende = b + a.cards.length; if (b < 2 && p.f.rende >= 2) this.heal(p, 1, 'Nhân Đức'); return;
       }
       case 'fish': p.fish = false; this.draw(p, 1); return;
@@ -787,23 +787,39 @@ class Game {
   }
 
   // ---------- cả ván ----------
-  /** key: chủ tướng (phe, giới tính); key2: phó tướng nếu chơi 2 tướng. */
+  /** key: chủ tướng (giới tính); key2: phó tướng cùng phe nếu chơi 2 tướng. */
   setHero(p, key, key2) {
     p.hero = key; p.hero2 = key2 || null; p.h = HEROES[key];
     const hp = key2 ? (HEROES[key].hp + HEROES[key2].hp) / 2 : p.h.hp;
     p.fish = hp % 1 > 0;
     p.max = Math.floor(hp) + (p.role === 'lord' && this.players.length >= 5 ? 1 : 0); p.hp = p.max;
   }
+  /** 7 tướng cho Chủ công: mỗi tướng có chủ công kỹ kèm một tướng cùng phe, thêm 1 tướng bất kỳ. */
+  lordHand(lords, rest) {
+    const mates = lords.map(l => rest.find(h => HEROES[h].f === HEROES[l].f));
+    return [...lords.flatMap((l, i) => [l, mates[i]]), rest.find(h => !mates.includes(h))];
+  }
+  /** Chia tối đa 7 tướng mỗi người (bàn đông thì ít hơn vì chỉ có 25 tướng). Ai cũng có ít nhất một cặp cùng phe. */
+  dealPairs(pool, n, each) {
+    const hands = Array.from({ length: n }, () => {
+      const a = pool.find(h => pool.some(x => x !== h && HEROES[x].f === HEROES[h].f)), b = pool.find(x => x !== a && HEROES[x].f === HEROES[a].f);
+      for (const h of [a, b]) pool.splice(pool.indexOf(h), 1);
+      return [a, b];
+    });
+    for (const h of hands) h.push(...pool.splice(0, each - 2));
+    return hands.map(h => h.sort((a, b) => HEROES[a].f.localeCompare(HEROES[b].f))); // cùng phe nằm cạnh nhau
+  }
   async setup() {
     const n = this.players.length, k = this.o.dual ? 2 : 1, roles = this.shuffle([...ROLESET[n]]);
     this.players.forEach((p, i) => { p.role = roles[i]; });
     const lord = this.lord(); this.log(`${lord.name} là Chủ công.`, 'turn');
     const lords = Object.keys(HEROES).filter(k => HEROES[k].lord), rest = this.shuffle(Object.keys(HEROES).filter(k => !HEROES[k].lord));
-    const pick = (p, list) => this.ask(p, { prompt: `Bạn là ${ROLE[p.role]}. ${this.o.dual ? 'Chọn chủ tướng rồi phó tướng' : 'Chọn tướng'}.`, picks: list.map(h => ({ v: h, hero: h })), pmin: k, pmax: k, time: k * 60, ctx: { t: 'hero' } });
-    this.setHero(lord, ...(await pick(lord, [...lords, ...rest.slice(0, k + 1)])).picks);
+    const pick = (p, list) => this.ask(p, { prompt: `Bạn là ${ROLE[p.role]}. ${this.o.dual ? 'Chọn 2 tướng cùng phe' : 'Chọn tướng'}.`, picks: list.map(h => ({ v: h, hero: h })), pmin: k, pmax: k, sameFaction: k > 1, time: k * 60, ctx: { t: 'hero' } });
+    this.setHero(lord, ...(await pick(lord, k > 1 ? this.lordHand(lords, rest) : [...lords, ...rest.slice(0, 2)])).picks);
     this.log(`Chủ công chọn ${this.full(lord)}.`, 'turn');
-    const pool = this.shuffle([...lords, ...rest].filter(h => !this.is(lord, h))), each = Math.min(k + 3, Math.floor(pool.length / (n - 1)));
-    const chosen = await Promise.all(this.others(lord).map(async p => [p, (await pick(p, pool.splice(0, each))).picks]));
+    const pool = this.shuffle([...lords, ...rest].filter(h => !this.is(lord, h))), each = Math.min(k > 1 ? 7 : 4, Math.floor(pool.length / (n - 1)));
+    const hands = k > 1 ? this.dealPairs(pool, n - 1, each) : Array.from({ length: n - 1 }, () => pool.splice(0, each));
+    const chosen = await Promise.all(this.others(lord).map(async (p, i) => [p, (await pick(p, hands[i])).picks]));
     for (const [p, h] of chosen) this.setHero(p, ...h);
     for (const p of this.players) p.hand.push(...this.top(4));
     this.log('Mỗi người nhận 4 lá. Bắt đầu!', 'turn');

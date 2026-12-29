@@ -45,6 +45,11 @@ function ai(g, p, req) {
     case 'hero': {
       const good = ['guojia', 'zhouyu', 'huangyueying', 'zhenji', 'lvbu', 'simayi', 'zhangliao', 'sunquan', 'machao', 'guanyu', 'caocao', 'ganning', 'lvmeng', 'diaochan', 'huatuo'];
       const s = v => (good.includes(v.v) ? 1 : 0) + g.o.rng() * 1.6;
+      if (req.sameFaction) { // cặp cùng phe tốt nhất
+        const l = req.picks.map(v => [s(v), v.v]), f = v => QS.HEROES[v].f, pairs = [];
+        for (const a of l) for (const b of l) if (a !== b && f(a[1]) === f(b[1])) pairs.push([a[0] + b[0], [a[1], b[1]]]);
+        return { picks: pairs.sort((a, b) => b[0] - a[0])[0][1] };
+      }
       return { picks: [...req.picks.map(v => [s(v), v.v]).sort((a, b) => b[0] - a[0]).slice(0, req.pmin).map(v => v[1])] };
     }
     case 'fish': return yes(x.over >= 2 || p.hand.some(c => c.k === 'tao'));

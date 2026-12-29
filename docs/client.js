@@ -18,8 +18,8 @@ const cache = new Map();
 function put(el, html) {
   if (cache.get(el) === html) return false;
   cache.set(el, html);
-  const key = el.contains(document.activeElement) ? document.activeElement.dataset.k : null, x = el.scrollLeft;
-  el.innerHTML = html; el.scrollLeft = x;
+  const key = el.contains(document.activeElement) ? document.activeElement.dataset.k : null, x = el.scrollLeft, y = el.scrollTop;
+  el.innerHTML = html; el.scrollLeft = x; el.scrollTop = y;
   if (key) { const n = [...el.querySelectorAll('[data-k]')].find(e => e.dataset.k === key); if (n) n.focus({ preventScroll: true }); }
   return true;
 }
@@ -296,7 +296,7 @@ function askHTML(v) {
   if (r.heroes && r.pmax > 1) {
     const hp = order.reduce((s, h) => s + HEROES[h].hp / 2, 0);
     if (order.length === 2) help = `${Math.floor(hp)} máu${hp % 1 ? ` và dấu ${FISH}` : ''}${v.players[v.me].role === 'lord' && v.players.length >= 5 ? ', Chủ công thêm 1 máu' : ''}. Phe ${FACTION[HEROES[order[0]].f]}.`;
-    else help = 'Tướng chọn trước là chủ tướng, quyết định phe và giới tính.';
+    else help = order.length ? `Chọn thêm 1 tướng phe ${FACTION[HEROES[order[0]].f]}.` : 'Tướng chọn trước là chủ tướng, quyết định giới tính.';
     b += `<button class="go" data-k="heroes" data-heroes ${order.length === 2 ? '' : 'disabled'}>Xác nhận</button>`;
   }
   if (r.order) b += `<button data-k="ordall" data-ordall>Giữ nguyên</button><button class="go" data-k="ord" data-ord>Xếp xong (${order.length} trên, ${r.order.length - order.length} dưới)</button>`;
@@ -305,6 +305,8 @@ function askHTML(v) {
 }
 const skillText = s => { if (s === FISH) return FISH_TEXT; for (const h of Object.values(HEROES)) for (const x of h.sk) if (x[0] === s) return x[1]; for (const k of Object.values(KINDS)) if (k.n === s) return k.d; return ''; };
 const findCard = id => { const v = S.v, me = v.players[v.me]; return [...v.hand, ...Object.values(me.eq).filter(Boolean)].find(c => c.id === id); };
+/** Trong các tướng được chia có ai cùng phe để ghép không? */
+const mates = h => req().picks.some(x => x.v !== h && HEROES[x.v].f === HEROES[h].f);
 const heroHTML = (h, attr, tag) => { const H = HEROES[h]; return `<button class="hero" ${attr}><span class="big han ${H.f}">${H.c}</span><span class="tx"><h3>${H.n}</h3>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="note">${FACTION[H.f]}, ${S.heroes === 2 ? String(H.hp / 2).replace('.', ',') : H.hp} máu</span>${H.sk.map(s => `<br><b>${s[0]}</b>: ${s[1]}`).join('')}</span></button>`; };
 
 function tableHTML(v) {
@@ -313,7 +315,7 @@ function tableHTML(v) {
     const w = v.result.winners, t = { lord: 'Chủ công và Trung thần thắng', rebel: 'Phản tặc thắng', spy: 'Nội gián thắng' }[v.result.side];
     return `<div class="over"><h2>${w.includes(v.me) ? 'Bạn thắng! ' : 'Bạn thua. '}${t}</h2><ul>${v.players.map(p => `<li class="${w.includes(p.i) ? 'w' : 'l'}"><b>${esc(fullName(p))} (${esc(p.name)})</b><span>${ROLE[p.role]}</span></li>`).join('')}</ul>${S.host ? `<button class="primary" data-again>${link && link.solo ? 'Ván mới' : 'Về phòng chờ'}</button>` : '<p class="note">Chờ chủ phòng mở ván mới.</p>'}</div>`;
   }
-  if (r && r.picks) return `<div class="picks">${r.picks.map(x => x.hero ? heroHTML(x.hero, `data-k="k${x.v}" ${r.pmax > 1 ? `data-hero="${x.v}" aria-pressed="${order.includes(x.v)}"` : `data-pick="${x.v}"`}`, order.includes(x.v) ? ['Chủ tướng', 'Phó tướng'][order.indexOf(x.v)] : '') : `<button data-k="k${x.v}" data-pick="${x.v}">${x.card ? cardHTML(x.card) : `<div class="c back">Bài úp</div>`}<span>${esc(x.label)}</span></button>`).join('')}</div>`;
+  if (r && r.picks) return `<div class="picks">${r.picks.map(x => x.hero ? heroHTML(x.hero, `data-k="k${x.v}" ${r.pmax > 1 ? `data-hero="${x.v}" aria-pressed="${order.includes(x.v)}" ${mates(x.v) ? '' : 'disabled'} ${order.length && HEROES[order[0]].f !== HEROES[x.v].f ? 'data-off' : ''}` : `data-pick="${x.v}"`}`, order.includes(x.v) ? ['Chủ tướng', 'Phó tướng'][order.indexOf(x.v)] : '') : `<button data-k="k${x.v}" data-pick="${x.v}">${x.card ? cardHTML(x.card) : `<div class="c back">Bài úp</div>`}<span>${esc(x.label)}</span></button>`).join('')}</div>`;
   if (r && r.order) return `<div class="picks">${r.show.map(c => `<button data-k="o${c.id}" data-order="${c.id}" aria-pressed="${order.includes(c.id)}">${cardHTML(c, '', '').replace('</div>', `${order.includes(c.id) ? `<span class="num">${order.indexOf(c.id) + 1}</span>` : ''}</div>`)}</button>`).join('')}</div>`;
   const last = v.logs.length ? v.logs[v.logs.length - 1].text : '';
   return v.recent.slice(-8).map(x => `<div class="pl">${cardHTML(x.c, 'sm')}<span>${x.by >= 0 ? `<b>${esc(heroName(v.players[x.by]))}</b> ` : ''}${x.label === KINDS[x.c.k].n ? '' : esc(x.label)}</span></div>`).join('') + `<p class="last">${esc(last)}</p>`;
@@ -362,7 +364,7 @@ function rules() {
   dialog(`<h2>Luật chơi</h2>
 <h3>Mục tiêu</h3><ul><li><b>Chủ công</b> và <b>Trung thần</b>: hạ hết Phản tặc và Nội gián.</li><li><b>Phản tặc</b>: hạ Chủ công.</li><li><b>Nội gián</b>: hạ hết mọi người, Chủ công sau cùng.</li></ul><p>Chỉ Chủ công lộ vai từ đầu. Hạ được Phản tặc thì rút 3 lá. Chủ công giết nhầm Trung thần thì mất hết bài.</p>
 <h3>Một lượt</h3><p>Phán xét các lá trước mặt, rút 2 lá, ra bài tùy ý (Sát chỉ 1 lần), rồi bỏ bớt cho đến khi số lá trên tay bằng số máu.</p>
-<h3>Chơi 2 tướng</h3><p>Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Phe và giới tính tính theo chủ tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
+<h3>Chơi 2 tướng</h3><p>Hai tướng phải cùng phe. Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Giới tính tính theo chủ tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
 <h3>Khoảng cách</h3><p>Hai người ngồi cạnh nhau cách nhau 1. Không có vũ khí thì chỉ Sát được người ở khoảng cách 1; vũ khí tăng tầm đánh. Người tử trận không còn được tính.</p>
 <h3>Thao tác</h3><p>Chạm lá bài, chạm mục tiêu có viền vàng, rồi bấm nút vàng. Kỹ năng là các nút cạnh đó. Chạm tên tướng để xem kỹ năng của họ.</p>
 <details><summary>Bài cơ bản và cẩm nang</summary>${list(k => ['basic', 'trick', 'delay'].includes(k.t))}</details><details><summary>Trang bị</summary>${list(k => ['w', 'a', 'p', 'm'].includes(k.t))}</details>
@@ -380,7 +382,7 @@ $('game').addEventListener('click', e => {
   else if (d.cancel !== undefined) reply({ cancel: true });
   else if (d.btn !== undefined) reply({ btn: d.btn });
   else if (d.pick !== undefined) reply({ picks: [d.pick] });
-  else if (d.hero !== undefined) { order = order.includes(d.hero) ? order.filter(x => x !== d.hero) : [...order.slice(0, 1), d.hero]; draw(); }
+  else if (d.hero !== undefined) { order = order.includes(d.hero) ? order.filter(x => x !== d.hero) : order.length && HEROES[order[0]].f === HEROES[d.hero].f ? [order[0], d.hero] : [d.hero]; draw(); }
   else if (d.heroes !== undefined) reply({ picks: order });
   else if (d.order !== undefined) { const id = +d.order; order = order.includes(id) ? order.filter(x => x !== id) : [...order, id]; draw(); }
   else if (d.ord !== undefined) reply({ order: { top: order, bottom: req().order.filter(x => !order.includes(x)) } });

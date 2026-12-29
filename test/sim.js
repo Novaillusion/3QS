@@ -9,7 +9,7 @@ function wild(g, p, req) {
   const r = n => g.rnd(n), some = (a, lo, hi) => g.shuffle([...a]).slice(0, lo + r(Math.min(hi, a.length) - lo + 1));
   if (req.cancel && r(req.ctx.t === 'play' ? 8 : 3) === 0) return { cancel: true };
   if (req.buttons) return { btn: req.buttons[r(req.buttons.length)].v };
-  if (req.picks) return { picks: some(req.picks.map(x => x.v), req.pmin, req.pmax) };
+  if (req.picks) for (;;) { const a = { picks: some(req.picks.map(x => x.v), req.pmin, req.pmax) }; if (g.check(req, a)) return a; }
   if (req.order) { const a = g.shuffle([...req.order]), k = r(a.length + 1); return { order: { top: a.slice(0, k), bottom: a.slice(k) } }; }
   for (let k = 0; k < 20 && req.options.length; k++) {
     const opt = r(req.options.length), o = req.options[opt], a = { opt, cards: some(o.src, o.cmin, o.cmax), targets: some(o.tg, o.tmin, o.tmax) };
@@ -23,6 +23,7 @@ function verify(g) {
   for (const p of g.players) all.push(...p.hand, ...g.eqs(p), ...p.judge.map(j => j.c));
   if (all.length !== g.cards.length || new Set(all).size !== all.length) throw new Error(`Thất lạc bài: ${all.length}/${new Set(all).size}`);
   for (const p of g.players) {
+    if (p.hero2 && HEROES[p.hero2].f !== p.h.f) throw new Error('Hai tướng khác phe');
     if (p.alive && p.h && (p.hp > p.max)) throw new Error('Máu vượt mức');
     for (const z in p.eq) if (p.eq[z] && KINDS[p.eq[z].k].t !== z) throw new Error('Sai ô trang bị');
   }

@@ -1,6 +1,6 @@
 // Kiểm tra từng luật bằng tình huống dựng sẵn: node test/rules.js
 const assert = require('assert');
-const { Game } = require('../docs/engine.js');
+const { Game, HEROES } = require('../docs/engine.js');
 function make(heroes, script = () => null) {
   const g = new Game({ players: heroes.map((_, i) => ({ name: 'P' + i, bot: true })), delay: 0, strict: true, rng: () => 0.5, ai: (g, p, req) => script(g, p, req) || (req.cancel ? { cancel: true } : req.buttons ? { btn: req.buttons[0].v } : req.picks ? { picks: [req.picks[0].v] } : { opt: 0, cards: req.options[0].src.slice(0, req.options[0].cmin), targets: req.options[0].tg.slice(0, req.options[0].tmin) }) });
   heroes.forEach((h, i) => { const p = g.players[i]; p.role = i ? 'rebel' : 'lord'; g.setHero(p, h); });
@@ -37,9 +37,14 @@ const T = {
     g.give(0, 'sha', black); g.next(c => c.s === 'h'); g.next(c => c.s === 'h'); g.next(c => c.s === 'h');
     await g.takeTurn(p); assert.equal(g.logs.filter(l => /dùng Quỷ Tài/.test(l.text)).length, 1);
   },
-  async 'Lưu Bị + Lục Tốn: Nhân Đức không kích hoạt Liên Doanh'() {
-    const g = make(['liubei', 'ganning']), p = g.players[0]; g.setHero(p, 'liubei', 'luxun'); const c = g.give(0, 'shan');
-    await g.skillAct(p, { o: { act: 'rende', skill: 'Nhân Đức' }, cards: [c.id], targets: [1] }); assert.equal(p.hand.length, 0);
+  async 'Song tướng phải cùng phe, ai cũng được chia ít nhất một cặp'() {
+    const g = make(['caocao', 'ganning']), req = { picks: ['liubei', 'luxun', 'guanyu'].map(v => ({ v })), pmin: 2, pmax: 2, sameFaction: true };
+    assert.equal(g.check(req, { picks: ['liubei', 'luxun'] }), null); assert(g.check(req, { picks: ['liubei', 'guanyu'] }));
+    g.o.rng = Math.random;
+    for (const [n, each] of [[1, 7], [3, 7], [5, 4], [7, 3]]) for (let k = 0; k < 200; k++) {
+      const hands = g.dealPairs(g.shuffle(Object.keys(HEROES)).slice(2), n, each);
+      assert.equal(new Set(hands.flat()).size, n * each); for (const h of hands) assert(h.some(a => h.some(b => a !== b && HEROES[a].f === HEROES[b].f)));
+    }
   },
   async 'Sát trúng khi không có Thiểm, bị né khi có'() {
     const g = make(['zhangfei', 'ganning'], yes(['shan'])), p = g.players[1];
