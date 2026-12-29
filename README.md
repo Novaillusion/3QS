@@ -19,7 +19,7 @@ Phòng nằm trong trình duyệt của chủ phòng, nên:
 
 ## Cập nhật trang
 
-GitHub Pages phát thư mục `docs/` của nhánh `main`. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
+GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở thư mục gốc chỉ chuyển hướng vào đó. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
 
 ## Máy chủ riêng (không bắt buộc)
 
