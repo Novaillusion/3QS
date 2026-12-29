@@ -19,6 +19,16 @@ const black = c => c.s === 's' || c.s === 'c';
 const mod = sk => build(cleanRoster(DEFAULT.map(h => h.id === 'guanyu' ? Object.assign({}, h, { sk }) : h)));
 const withSkill = (sk, script) => { const g = make(['caocao', 'ganning', 'zhangfei'], script); g.H = mod(sk); g.setHero(g.players[0], 'guanyu'); return g; };
 const T = {
+  async 'Huyết Chiến: còn 3 người thì Đào chỉ như Sát hoặc Thiểm'() {
+    const g = make(['caocao', 'ganning', 'zhangfei', 'huatuo', 'daqiao'], yes(['shan', 'tao'])), [a, b, , d, e] = g.players; const c = g.give(0, 'tao', c => c.s === 'h'); a.hp = 2;
+    assert(!g.blood); assert(g.playOpts(a).some(o => o.k === 'tao'));
+    g.players[2].alive = false; assert(!g.blood); b.alive = false; assert(g.blood);
+    assert.deepEqual(g.playOpts(a).filter(o => o.src.includes(c.id)).map(o => o.k), ['sha']);
+    g.give(3, 'shan', c => c.s === 'd'); assert.equal(g.conv(d, 'tao').length, 0); // Cấp Cứu cũng mất tác dụng
+    e.hand.push(g.take(c => c.k === 'tao' && c.s === 'd')); assert.equal(g.conv(e, 'lebu').length, 0); // không dùng Đào ♦ cho Quốc Sắc
+    await g.use(0, g.give(0, 'sha'), [4]); assert.equal(e.hp, 3); assert.equal(e.hand.length, 0); // đánh Đào làm Thiểm
+    const h = make(['caocao', 'ganning', 'zhangfei']); assert(!h.blood); // ván 3 người thì không áp dụng
+  },
   async 'Kỹ năng tự tạo: chuyển bài'() {
     const g = withSkill([{ n: 'Thử', t: 'conv', from: 'b', to: 'duel' }]), p = g.players[0]; g.give(0, 'shan', c => c.s === 'd'); const c = g.give(0, 'sha', black);
     const o = g.playOpts(p).filter(o => o.skill === 'Thử'); assert.equal(o.length, 1); assert.deepEqual([o[0].k, o[0].src[0]], ['duel', c.id]);

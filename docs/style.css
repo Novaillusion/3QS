@@ -67,6 +67,7 @@ textarea{width:100%;font:13px/1.45 ui-monospace,monospace;color:inherit;backgrou
 #game{height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #game .bar{flex:none;padding:4px 12px;font-size:14px}
 #game .bar button,#game .bar select{min-height:36px;padding:0 10px;font-size:14px;width:auto}
+#game #gBlood{background:var(--red);border-color:var(--red);color:#fff;flex:none}
 .tools{margin-inline-start:auto;display:flex;gap:6px}#gDeck{color:var(--soft)}
 #foes{flex:none;display:flex;justify-content:center;gap:8px;padding:14px 12px 10px}
 .p{position:relative;flex:0 1 158px;border-radius:10px;background:var(--field);display:flex;flex-direction:column;cursor:pointer;outline:3px solid transparent;transition:outline-color .15s,opacity .15s}
@@ -163,6 +164,7 @@ dialog::backdrop{background:#000a}
   .intro{padding:20px 20px 32px;gap:8px}.intro h1{font-size:52px}.lead{margin-bottom:4px}
   .lobby{grid-template-columns:1fr;gap:20px;padding:16px}
   #game .bar{padding:4px 8px;gap:8px;white-space:nowrap}#game .bar button,#game .bar select{padding:0 7px;font-size:13px}#gDeck{display:none}#gTitle{overflow:hidden;text-overflow:ellipsis}.tools{flex:none;gap:4px}
+  .bar:has(#gBlood:not([hidden])) #gTitle{display:none}
   #foes{flex-wrap:wrap;gap:11px 7px;padding:12px 8px 7px}.p{flex:0 0 calc((100% - 21px)/4)}
   .face{height:62px;font-size:32px;align-items:flex-start;padding-top:4px}.role,.face .cnt,.face .far{line-height:17px;padding:0 4px}.role{top:-8px;left:5px}.face .cnt{right:3px;bottom:3px}.face .far{left:3px;bottom:3px}
   .p .info{padding:4px 5px 6px;gap:2px}.p .nm{font-size:13px}

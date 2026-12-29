@@ -3,7 +3,7 @@
 //  - GitHub Pages: phòng nằm trong trình duyệt của chủ phòng, khách nối thẳng tới bằng WebRTC (PeerJS)
 //  - chạy server.js: phòng nằm trên máy chủ, nối bằng WebSocket
 {
-const { KINDS, ROLE, ROLESET, FISH, FISH_TEXT, SUIT, RANK, isRed, isEquip } = QS;
+const { KINDS, ROLE, ROLESET, BLOOD, BLOOD_TEXT, FISH, FISH_TEXT, SUIT, RANK, isRed, isEquip } = QS;
 const { FACTION } = QSH;
 let R = QSBook.heroes(), sent = false, inBook = false; // R: bảng tướng của ván hoặc phòng đang mở
 const useRoster = H => { R = H; QSBook.paint(R); cache.clear(); };
@@ -319,7 +319,7 @@ function askHTML(v) {
   if (r.cancel) b += `<button data-k="cancel" data-cancel>${esc(r.cancel)}</button>`;
   return `<div class="tm"><i data-t="${v.me}"></i></div><div class="q"><b>${esc(r.prompt)}</b><small>${esc(help)}</small></div><div class="acts">${b}</div>`;
 }
-const skillText = s => { if (s === FISH) return FISH_TEXT; for (const h of Object.values(R)) for (const x of h.sk) if (x[0] === s) return x[1]; for (const k of Object.values(KINDS)) if (k.n === s) return k.d; return ''; };
+const skillText = s => { if (s === FISH) return FISH_TEXT; if (s === BLOOD) return 'lá Đào được đánh như Sát hoặc Thiểm.'; for (const h of Object.values(R)) for (const x of h.sk) if (x[0] === s) return x[1]; for (const k of Object.values(KINDS)) if (k.n === s) return k.d; return ''; };
 const findCard = id => { const v = S.v, me = v.players[v.me]; return [...v.hand, ...Object.values(me.eq).filter(Boolean)].find(c => c.id === id); };
 /** Trong các tướng được chia có ai cùng phe để ghép không? */
 const mates = h => req().picks.some(x => x.v !== h && R[x.v].f === R[h].f);
@@ -340,6 +340,7 @@ function tableHTML(v) {
 function draw() {
   const v = S.v, me = v.players[v.me], n = v.players.length;
   $('gTitle').textContent = (link && link.solo ? 'Chơi với máy' : 'Phòng ' + S.code) + (v.turnNo ? `, lượt ${v.turnNo}` : '');
+  $('gBlood').hidden = !v.blood;
   $('gDeck').textContent = `Còn ${v.deck} lá, đã bỏ ${v.discard}`;
   $('gSpeed').hidden = !S.host; $('gSpeed').value = S.speed; $('chatForm').hidden = !!(link && link.solo);
   put($('foes'), Array.from({ length: n - 1 }, (_, k) => playerHTML(v.players[(v.me + 1 + k) % n], v)).join(''));
@@ -381,6 +382,7 @@ function rules() {
 <h3>Mục tiêu</h3><ul><li><b>Chủ công</b> và <b>Trung thần</b>: hạ hết Phản tặc và Nội gián.</li><li><b>Phản tặc</b>: hạ Chủ công.</li><li><b>Nội gián</b>: hạ hết mọi người, Chủ công sau cùng.</li></ul><p>Chỉ Chủ công lộ vai từ đầu. Hạ được Phản tặc thì rút 3 lá. Chủ công giết nhầm Trung thần thì mất hết bài.</p>
 <h3>Một lượt</h3><p>Phán xét các lá trước mặt, rút 2 lá, ra bài tùy ý (Sát chỉ 1 lần), rồi bỏ bớt cho đến khi số lá trên tay bằng số máu.</p>
 <h3>Chơi 2 tướng</h3><p>Hai tướng phải cùng phe. Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Giới tính tính theo chủ tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
+<h3>${BLOOD}</h3><p>${BLOOD_TEXT} Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.</p>
 <h3>Khoảng cách</h3><p>Hai người ngồi cạnh nhau cách nhau 1. Không có vũ khí thì chỉ Sát được người ở khoảng cách 1; vũ khí tăng tầm đánh. Người tử trận không còn được tính.</p>
 <h3>Thao tác</h3><p>Chạm lá bài, chạm mục tiêu có viền vàng, rồi bấm nút vàng. Kỹ năng là các nút cạnh đó. Chạm tên tướng để xem kỹ năng của họ.</p>
 <details><summary>Bài cơ bản và cẩm nang</summary>${list(k => ['basic', 'trick', 'delay'].includes(k.t))}</details><details><summary>Trang bị</summary>${list(k => ['w', 'a', 'p', 'm'].includes(k.t))}</details>
@@ -409,6 +411,7 @@ $('game').addEventListener('click', e => {
 $('game').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-p]')) { e.preventDefault(); tapTarget(+e.target.dataset.p); } });
 $('hand').addEventListener('dblclick', e => { const t = e.target.closest('[data-card]'); if (t && sel && req()) { const id = +t.dataset.card; if (!sel.cards.includes(id)) tapCard(id); go(); } });
 $('gLog').onclick = () => { const on = $('side').classList.toggle('open'); $('gLog').setAttribute('aria-expanded', on); $('log').scrollTop = 1e9; };
+$('gBlood').onclick = () => dialog(`<h2>${BLOOD}</h2><p>${BLOOD_TEXT}</p>`);
 $('gRules').onclick = $('homeRules').onclick = rules;
 $('dlgClose').onclick = () => $('dlg').close();
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });

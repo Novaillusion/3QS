@@ -23,11 +23,12 @@ function att(g, p, q) {
 }
 
 function ai(g, p, req) {
+  const worth = c => g.blood && c.k === 'tao' ? 5.5 : val(c); // Huyết Chiến: Đào chỉ như Sát hoặc Thiểm
   const x = req.ctx, A = q => att(g, p, q), card = id => g.cards[id], opts = req.options;
   const cheap = (ids, n) => [...ids].sort((a, b) => cost(a) - cost(b)).slice(0, n);
   const cost = id => { // giá trị giữ lại của một lá
     const c = card(id), same = p.hand.filter(h => h.k === c.k).length;
-    let v = val(c) - (same > 1 && c.k !== 'tao' ? 1.5 : 0);
+    let v = worth(c) - (same > 1 && c.k !== 'tao' ? 1.5 : 0);
     if (!p.hand.includes(c)) v += g.has(p, 'xiaoji') ? -5 : 2;
     return v;
   };
@@ -92,7 +93,7 @@ function ai(g, p, req) {
       return list.length ? { opt: list[0].i, cards: opts[list[0].i].src, targets: [list[0].t] } : no;
     }
     case 'victim': return { opt: 0, targets: [best(opts[0].tg, q => -A(q))[1]] };
-    case 'wugu': return { picks: [[...req.picks].sort((a, b) => val(b.card) - val(a.card))[0].v] };
+    case 'wugu': return { picks: [[...req.picks].sort((a, b) => worth(b.card) - worth(a.card))[0].v] };
     case 'pickfrom': {
       const friend = A(x.who) > 0, judge = req.picks.find(k => k.card && x.who.judge.some(j => j.c === k.card && j.k === 'lebu'));
       if (friend && judge) return { picks: [judge.v] };
@@ -104,7 +105,7 @@ function ai(g, p, req) {
     case 'guicai': {
       const friend = A(x.who) > 0, ok = x.good(x.card);
       if (Math.abs(A(x.who)) < 1 || friend === ok) return no;
-      const c = opts[0].src.filter(i => x.good(card(i)) === friend && val(card(i)) < 9);
+      const c = opts[0].src.filter(i => x.good(card(i)) === friend && worth(card(i)) < 9);
       return c.length ? { opt: 0, cards: cheap(c, 1) } : no;
     }
     case 'guanxing': {
@@ -113,8 +114,8 @@ function ai(g, p, req) {
         const f = left.find(c => j.k === 'lebu' ? c.s === 'h' : !(c.s === 's' && c.n >= 2 && c.n <= 9));
         if (f) { top.push(f); left = left.filter(c => c !== f); }
       }
-      left.sort((a, b) => val(b) - val(a));
-      top.push(...left.filter((c, i) => i < 2 || val(c) >= 5)); left = left.filter(c => !top.includes(c));
+      left.sort((a, b) => worth(b) - worth(a));
+      top.push(...left.filter((c, i) => i < 2 || worth(c) >= 5)); left = left.filter(c => !top.includes(c));
       return { order: { top: top.map(c => c.id), bottom: left.map(c => c.id) } };
     }
   }
@@ -139,7 +140,7 @@ function playPhase(g, p, req, A, cost, cheap) {
         return;
       }
       case 'zhiheng': { const junk = o.src.filter(id => cost(id) < 5 && !(isEquip(card(id).k) && !p.hand.includes(card(id)))); if (junk.length) add(1.5, i, junk); return; }
-      case 'kurou': if (p.hp > 2 || (p.hp > 1 && p.hand.some(c => c.k === 'tao'))) add(p.hand.length < 5 ? 3 : 0, i, []); return;
+      case 'kurou': if (p.hp > 2 || (p.hp > 1 && !g.blood && p.hand.some(c => c.k === 'tao'))) add(p.hand.length < 5 ? 3 : 0, i, []); return;
       case 'fish': add(p.hand.length < p.hp ? 1 : 0, i, []); return;
       case 'fanjian': { const f = foe(o.tg, weak); if (f) add(4, i, [], [f[1]]); return; }
       case 'jieyin': { const f = o.tg.filter(t => A(P(t)) > 0); if (f.length && (p.hp < p.max || p.hand.length > p.hp)) add(4, i, cheap(o.src, 2), [f[0]]); return; }

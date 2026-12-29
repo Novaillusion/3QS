@@ -68,6 +68,7 @@ const ROLESET = {
   8: ['lord', 'loyal', 'loyal', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
 };
 // Song tướng: mỗi tướng góp nửa số máu gốc, phần dư 0,5 đổi thành dấu Âm Dương Ngư
+const BLOOD = 'Huyết Chiến', BLOOD_TEXT = 'Từ khi bàn chỉ còn 3 người (ván bắt đầu từ 4 người trở lên), mọi lá Đào chỉ được đánh như Sát hoặc Thiểm, không hồi máu hay cứu người được nữa.';
 const FISH = 'Âm Dương Ngư', FISH_TEXT = 'Dùng một lần cả ván: bỏ dấu để rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.';
 const HARMFUL = new Set(['duel', 'nanman', 'wanjian', 'guohe', 'shunshou', 'jiedao', 'lebu', 'shandian']);
 
@@ -101,6 +102,8 @@ class Game {
   log(text, cls) { this.logs.push({ q: ++this.seq, text, cls: cls || '' }); if (this.logs.length > 200) this.logs.shift(); this.changed(); }
   effect(e) { this.fx.push(Object.assign({ q: ++this.seq }, e)); if (this.fx.length > 12) this.fx.shift(); }
   living() { return this.players.filter(p => p.alive); }
+  /** Huyết Chiến: ván từ 4 người trở lên và chỉ còn tối đa 3 người sống. */
+  get blood() { return this.players.length >= 4 && this.living().length <= 3; }
   others(p) { return this.living().filter(q => q !== p); }
   /** Người còn sống theo thứ tự ngồi, bắt đầu từ ghế from. */
   order(from) { const n = this.players.length, a = []; for (let k = 0; k < n; k++) { const q = this.players[(from + k) % n]; if (q.alive) a.push(q); } return a; }
@@ -251,8 +254,11 @@ class Game {
   // ---------- các cách đánh ra một loại bài ----------
   /** Lá đơn nào của p có thể dùng làm `kind`? */
   conv(p, kind) {
+    const blood = this.blood;
+    if (blood && kind === 'tao') return [];
     const out = p.hand.filter(c => c.k === kind).map(c => ({ skill: '', id: c.id }));
-    const add = (skill, cs) => { for (const c of cs) if (c.k !== kind) out.push({ skill, id: c.id }); };
+    const add = (skill, cs) => { for (const c of cs) if (c.k !== kind && !(blood && c.k === 'tao' && kind !== 'sha' && kind !== 'shan')) out.push({ skill, id: c.id }); };
+    if (blood && (kind === 'sha' || kind === 'shan')) add(BLOOD, p.hand.filter(c => c.k === 'tao'));
     for (const s of p.custom) if (s.t === 'conv' && s.to === kind) add(s.n, this.own(p).filter(c => s.from === 'r' ? isRed(c.s) : s.from === 'b' ? isBlack(c.s) : c.s === s.from || c.k === s.from));
     if (kind === 'sha' && this.has(p, 'wusheng')) add('Võ Thánh', this.own(p).filter(c => isRed(c.s)));
     if (kind === 'sha' && this.has(p, 'longdan')) add('Long Đảm', p.hand.filter(c => c.k === 'shan'));
@@ -417,6 +423,7 @@ class Game {
     const alive = this.living(), has = r => alive.some(p => p.role === r);
     if (t.role === 'lord') this.end(alive.length === 1 && alive[0].role === 'spy' ? 'spy' : 'rebel');
     if (!has('rebel') && !has('spy')) this.end('lord');
+    if (this.blood && !this.bloodOn) { this.bloodOn = true; this.log(`${BLOOD}! Còn ${alive.length} người: lá Đào chỉ đánh được như Sát hoặc Thiểm.`, 'die'); }
     if (killer && killer.alive) {
       if (t.role === 'rebel') this.draw(killer, 3, 'thưởng hạ Phản tặc');
       else if (t.role === 'loyal' && killer.role === 'lord') { this.log('Chủ công giết nhầm Trung thần, mất toàn bộ bài.', 'die'); await this.lose(killer, this.own(killer).map(c => c.id), 'discard'); }
@@ -633,7 +640,7 @@ class Game {
     const each = (k, id, skill) => {
       const one = tg => { if (!tg) O({ skill, k, src: [id], cmin: 1, cmax: 1 }); else if (tg.length) O({ skill, k, src: [id], cmin: 1, cmax: 1, tg: idx(tg), tmin: 1, tmax: 1 }); };
       if (isEquip(k) || ['wuzhong', 'nanman', 'wanjian', 'taoyuan', 'wugu'].includes(k)) one();
-      else if (k === 'tao') { if (p.hp < p.max) one(); }
+      else if (k === 'tao') { if (p.hp < p.max && !this.blood) one(); }
       else if (k === 'shandian') { if (!p.judge.some(j => j.k === 'shandian')) one(); }
       else if (k === 'duel') one(others.filter(q => this.canBeHit(q)));
       else if (k === 'shunshou') one(others.filter(q => this.hasAny(q) && !this.has(q, 'qianxun') && (far || this.dist(p, q, [id]) <= 1)));
@@ -859,7 +866,7 @@ class Game {
     const over = this.phase === 'over', e = this.pending.get(me);
     const v = {
       me, phase: this.phase, turn: this.turn, turnNo: this.turnNo, deck: this.deck.length, discard: this.discard.length,
-      recent: this.recent, logs: this.logs.slice(-60), fx: this.fx, result: this.result,
+      recent: this.recent, logs: this.logs.slice(-60), fx: this.fx, result: this.result, blood: this.blood,
       wait: [...this.pending.values()].map(x => ({ p: x.p.i, left: x.deadline - Date.now(), sec: x.sec })),
       players: this.players.map(p => ({
         i: p.i, name: p.name, bot: p.bot, auto: p.auto, hero: p.hero, hero2: p.hero2, fish: p.fish, hp: p.hp, max: p.max, alive: p.alive, n: p.hand.length,
@@ -878,6 +885,6 @@ class Game {
   }
 }
 
-const api = { Game, KINDS, ROLE, ROLESET, FISH, FISH_TEXT, SUIT, RANK, HARMFUL, isRed, isBlack, isEquip, buildDeck };
+const api = { Game, KINDS, ROLE, ROLESET, BLOOD, BLOOD_TEXT, FISH, FISH_TEXT, SUIT, RANK, HARMFUL, isRed, isBlack, isEquip, buildDeck };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.QS = api;
 })(typeof self !== 'undefined' ? self : this);

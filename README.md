@@ -44,6 +44,10 @@ GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở th�
 
 `npm install` rồi `npm start`, mở `http://localhost:3000`. Khi đó máy chủ giữ bài và ván chơi, không phụ thuộc chủ phòng. Cần nơi chạy được Node.js 18+ và WebSocket; GitHub Pages không chạy được phần này.
 
+## Huyết Chiến
+
+Ván bắt đầu từ 4 người trở lên: khi chỉ còn 3 người sống, mọi lá Đào chỉ được đánh như Sát hoặc Thiểm đến hết ván. Kỹ năng dùng lá khác làm Đào (như Cấp Cứu) cũng mất tác dụng. Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.
+
 ## Khác với luật giấy
 
 - Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ 108 lá mới, ván không bao giờ hòa. Cuối lượt mỗi người giữ tối đa 40 lá.
