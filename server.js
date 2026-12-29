@@ -23,7 +23,7 @@ const rooms = new Map();
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() { let c; do c = Array.from({ length: 5 }, () => ABC[crypto.randomInt(ABC.length)]).join(''); while (rooms.has(c)); return c; }
 
-const wss = new WebSocketServer({ server, maxPayload: 8192 });
+const wss = new WebSocketServer({ server, maxPayload: 1500000 });
 wss.on('connection', ws => {
   let room = null, seat = null, count = 0;
   const send = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -31,7 +31,7 @@ wss.on('connection', ws => {
   ws.alive = true; ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
   ws.on('message', data => {
-    if (++count > 25) return;
+    if (++count > 25 || (data.length > 8192 && !(room && room.host === seat))) return; // chỉ chủ phòng gửi bộ tướng (kèm ảnh)
     let m; try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'enter') {

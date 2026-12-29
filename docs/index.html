@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3QS</title>
-<meta name="claude:search" content="Game thẻ bài Tam Quốc theo lượt, lối chơi vai ẩn, 2 đến 8 người. Chọn tướng, đánh bài và đoán phe với các đối thủ do máy điều khiển. Giao diện phẳng, tối giản, mỗi tướng là một ô màu với chữ Hán lớn. Tên gọi khác: board game thẻ bài, card game, Tam Quốc.">
+<meta name="claude:search" content="Game thẻ bài Tam Quốc theo lượt, lối chơi vai ẩn, 2 đến 8 người. Chọn tướng, đánh bài và đoán phe với các đối thủ do máy điều khiển. Có bách khoa để sửa, thêm tướng, tạo kỹ năng và đổi chân dung. Giao diện phẳng, tối giản, mỗi tướng là một ô màu với chữ Hán lớn. Tên gọi khác: board game thẻ bài, card game, Tam Quốc.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -27,7 +27,8 @@
       <label for="size">Chơi với máy</label>
       <div class="row"><select id="size" aria-label="Số người trong ván"></select><select id="soloHeroes" aria-label="Số tướng mỗi người"><option value="1">1 tướng</option><option value="2">2 tướng</option></select><button id="solo">Bắt đầu</button></div>
     </section>
-    <button class="link" id="homeRules">Luật chơi, bài và tướng</button>
+    <button id="homeBook">Bách khoa tướng</button>
+    <button class="link" id="homeRules">Luật chơi và các lá bài</button>
     <p id="homeErr" class="err" role="alert"></p>
   </div>
   <div class="mosaic" id="mosaic" aria-hidden="true"></div>
@@ -42,6 +43,7 @@
       <p id="shareNote" class="note"></p>
       <ol id="seats"></ol>
       <p id="roles" class="note"></p>
+      <p id="lobWarn" class="err" role="alert"></p>
     </section>
     <section id="hostBox">
       <label for="heroes">Số tướng mỗi người</label>
@@ -50,10 +52,11 @@
       <select id="time"><option value="15">15 giây</option><option value="30">30 giây</option><option value="60">60 giây</option><option value="600">Thong thả (10 phút)</option></select>
       <label for="speed">Nhịp đánh của máy</label>
       <select id="speed"><option value="cham">Chậm</option><option value="vua">Vừa</option><option value="nhanh">Nhanh</option></select>
+      <button id="lobBook">Sửa bộ tướng</button>
       <button id="addbot">Thêm máy</button>
       <button id="start" class="primary">Bắt đầu ván</button>
     </section>
-    <p id="guestNote" class="note">Đang chờ chủ phòng bắt đầu.</p>
+    <section id="guestNote"><p class="note">Đang chờ chủ phòng bắt đầu.</p><button id="lobView">Xem bộ tướng của phòng</button></section>
   </div>
 </main>
 
@@ -75,11 +78,25 @@
   <svg id="fx" aria-hidden="true"></svg>
 </main>
 
+<main id="book" class="screen" hidden>
+  <header class="bar"><h2>Bách khoa tướng</h2><button id="bookBack">Quay lại</button></header>
+  <div class="book">
+    <p id="bookLead"></p>
+    <div id="bookTools" class="wrap"><button id="bookNew" class="primary">Thêm tướng</button><button id="bookIo">Xuất / Nhập</button><button id="bookReset">Về bản gốc</button></div>
+    <p id="bookNote" class="err" role="status"></p>
+    <input id="bookFind" type="search" placeholder="Tìm tên tướng hoặc kỹ năng" aria-label="Tìm tướng">
+    <div id="bookFac" class="wrap"></div>
+    <div id="bookList"></div>
+  </div>
+</main>
+<dialog id="edit"><div id="editBody"></div></dialog>
 <div id="net" role="status" hidden>Mất kết nối. Đang nối lại…</div>
 <dialog id="dlg"><div id="dlgBody"></div><button id="dlgClose" class="primary">Đóng</button></dialog>
+<script src="heroes.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="room.js"></script>
+<script src="book.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

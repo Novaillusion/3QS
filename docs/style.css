@@ -22,6 +22,29 @@ button:disabled{opacity:.4;cursor:default}
 .han{font-family:"Noto Serif TC","Songti TC","PMingLiU","Noto Serif CJK TC","Noto Serif CJK SC",serif;font-weight:700;line-height:1}
 .wei{background:var(--wei)}.shu{background:var(--shu)}.wu{background:var(--wu)}.qun{background:var(--qun)}.none{background:var(--soft)}
 
+.im{background-size:cover;background-position:50% 20%}
+.im.wei{box-shadow:inset 0 -5px var(--wei)}.im.shu{box-shadow:inset 0 -5px var(--shu)}.im.wu{box-shadow:inset 0 -5px var(--wu)}.im.qun{box-shadow:inset 0 -5px var(--qun)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer;position:relative}.btn:hover{border-color:var(--ink)}
+.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}.btn:focus-within{outline:3px solid var(--hit);outline-offset:2px}
+
+/* Bách khoa tướng */
+.book{max-width:1240px;margin:auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:12px}.book .err:empty{display:none}
+#bookFac button[aria-pressed=true]{background:var(--hit);border-color:var(--hit);color:#19191b}
+#bookList{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:4px}
+#bookList .hero{height:auto;padding:0;display:flex;flex-direction:column;align-items:stretch;text-align:start;font-weight:400;font-size:14px;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+#bookList .hero:hover{border-color:var(--hit)}#bookList .offed .big{filter:grayscale(1);opacity:.5}#bookList .big.im{height:170px}
+#edit{width:min(640px,calc(100vw - 24px))}#editBody{display:flex;flex-direction:column;gap:12px}#editBody h2{font-size:24px}#editBody h3{font-size:18px;margin-top:4px}
+#editBody label:not(.btn):not(.chk){display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.eTop{display:flex;gap:16px}.eImg{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}#eCrop{flex-basis:100%}#eCrop input{padding:0;min-height:32px;accent-color:var(--hit)}
+#editBody input,#editBody select{font-size:16px;font-weight:400}
+#ePic{width:132px;height:132px;border-radius:10px;color:#fff;font-size:84px;display:grid;place-items:center;background-size:cover}
+.eGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chk{display:flex;align-items:center;gap:10px;font-weight:600;align-self:end;min-height:44px}.chk input{width:22px;min-height:22px;accent-color:var(--hit)}
+.eSk{list-style:none;margin:0;padding:0}.eSk li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1.5px solid var(--line)}.eSk span{flex:1}
+#eAdd{display:flex;flex-direction:column;gap:8px;align-items:stretch}#eNew[open]{background:var(--field);border-radius:10px;padding:0 14px 14px}#eNew summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}#eNew .note{margin:10px 0}
+.eBtns{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:-20px;background:var(--bg);padding:10px 0;margin-bottom:-10px}
+textarea{width:100%;font:13px/1.45 ui-monospace,monospace;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px}
+
 /* Trang đầu */
 #home{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);min-height:100dvh}
 .intro{padding:clamp(24px,6vh,72px) 32px;display:flex;flex-direction:column;gap:12px}
@@ -151,5 +174,7 @@ dialog::backdrop{background:#000a}
   #me .info{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:10px;align-content:start}#me .eqs{grid-column:2;grid-row:1/span 4}
   #hand{min-height:132px;padding-top:16px}
   .picks{gap:8px}.picks .hero{width:100%;flex-direction:row}.hero .big{width:64px;height:auto;font-size:40px;flex:none}.hero .tx{padding:6px 10px}
+  #bookList{grid-template-columns:1fr}#bookList .hero{flex-direction:row}#bookList .big,#bookList .big.im{width:84px;height:auto;min-height:96px;font-size:48px}#bookList .tx{flex:1}
+  .eTop{gap:12px}#ePic{width:104px;height:104px;font-size:64px}
   .over ul{columns:1}#dlgBody dl{grid-template-columns:1fr;gap:2px}#dlgBody dd{margin-bottom:8px}
 }

@@ -28,7 +28,7 @@ function ai(g, p, req) {
   const cost = id => { // giá trị giữ lại của một lá
     const c = card(id), same = p.hand.filter(h => h.k === c.k).length;
     let v = val(c) - (same > 1 && c.k !== 'tao' ? 1.5 : 0);
-    if (!p.hand.includes(c)) v += g.is(p, 'sunshangxiang') ? -5 : 2;
+    if (!p.hand.includes(c)) v += g.has(p, 'xiaoji') ? -5 : 2;
     return v;
   };
   const yes = b => ({ btn: b ? 'y' : 'n' }), no = { cancel: true };
@@ -46,7 +46,7 @@ function ai(g, p, req) {
       const good = ['guojia', 'zhouyu', 'huangyueying', 'zhenji', 'lvbu', 'simayi', 'zhangliao', 'sunquan', 'machao', 'guanyu', 'caocao', 'ganning', 'lvmeng', 'diaochan', 'huatuo'];
       const s = v => (good.includes(v.v) ? 1 : 0) + g.o.rng() * 1.6;
       if (req.sameFaction) { // cặp cùng phe tốt nhất
-        const l = req.picks.map(v => [s(v), v.v]), f = v => QS.HEROES[v].f, pairs = [];
+        const l = req.picks.map(v => [s(v), v.v]), f = v => g.H[v].f, pairs = [];
         for (const a of l) for (const b of l) if (a !== b && f(a[1]) === f(b[1])) pairs.push([a[0] + b[0], [a[1], b[1]]]);
         return { picks: pairs.sort((a, b) => b[0] - a[0])[0][1] };
       }
@@ -150,17 +150,18 @@ function playPhase(g, p, req, A, cost, cheap) {
         return;
       }
     }
+    if (o.skill && c && spend > 6.5) return; // không phí lá quý vào kỹ năng chuyển bài
     const t1 = f => f && f[1] !== undefined ? [f[1]] : null;
     switch (o.k) {
       case 'sha': {
-        const f = foe(o.tg, weak); if (!f || (g.is(p, 'lvmeng') && p.hand.length > p.hp + 1 && p.hand.length < 10 && P(f[1]).hp > 1)) return;
+        const f = foe(o.tg, weak); if (!f || (g.has(p, 'keji') && p.hand.length > p.hp + 1 && p.hand.length < 10 && P(f[1]).hp > 1)) return;
         if (o.cmax === 2) { if (!shas && p.hand.length > 3) add(3, i, cheap(o.src, 2), [f[1]]); return; }
         if (spend > 7) return;
         const more = o.tg.filter(t => t !== f[1] && A(P(t)) < 0).slice(0, o.tmax - 1);
         add(5 - spend * 0.2, i, o.src, [f[1], ...more]); return;
       }
       case 'tao': add(p.hp <= 2 || p.hand.length > p.hp ? 7 : 2.2, i, o.src); return;
-      case 'wuzhong': add(12, i, o.src); return;
+      case 'wuzhong': add(p.hand.length < 30 ? 12 : 0, i, o.src); return;
       case 'taoyuan': add(g.living().reduce((s, q) => s + (q.hp < q.max ? Math.sign(A(q)) * (q === p ? 2 : 1) : 0), 0), i, o.src); return;
       case 'wugu': add(g.living().reduce((s, q) => s + Math.sign(A(q)), 0) + 1.5, i, o.src); return;
       case 'nanman': case 'wanjian': {
@@ -168,7 +169,7 @@ function playPhase(g, p, req, A, cost, cheap) {
         if (A(l) > 0 && l !== p && l.hp <= 1) return;
         add(s > 0 ? 6 : 0, i, o.src); return;
       }
-      case 'duel': { const f = foe(o.tg, q => weak(q) - q.hand.length); if (f && (shas >= 1 || !P(f[1]).hand.length) && !g.is(P(f[1]), 'lvbu')) add(4.6, i, o.src, [f[1]]); return; }
+      case 'duel': { const f = foe(o.tg, q => weak(q) - q.hand.length); if (f && (shas >= 1 || !P(f[1]).hand.length) && !g.has(P(f[1]), 'wushuang')) add(4.6, i, o.src, [f[1]]); return; }
       case 'guohe': case 'shunshou': {
         const help = o.tg.find(t => A(P(t)) > 1 && P(t).judge.some(j => j.k === 'lebu'));
         if (help !== undefined) { add(9 - spend * 0.3, i, o.src, [help]); return; }
@@ -183,7 +184,7 @@ function playPhase(g, p, req, A, cost, cheap) {
       const T = KINDS[o.k].t, old = p.eq[T];
       if (!old) add(10, i, o.src);
       else if (T === 'w' && old.k !== 'liannu' && (o.k === 'liannu' ? shas > 1 : KINDS[o.k].r > KINDS[old.k].r)) add(6, i, o.src);
-      else if (g.is(p, 'sunshangxiang')) add(6, i, o.src);
+      else if (g.has(p, 'xiaoji')) add(6, i, o.src);
     }
   });
   if (!cand.length) return { cancel: true };

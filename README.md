@@ -27,6 +27,15 @@ Chọn **2 tướng** ở phòng chờ hoặc ở mục Chơi với máy.
 - Dư nửa máu thì nhận dấu **Âm Dương Ngư**, dùng một lần cả ván: rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.
 - Ghép Tư Mã Ý với Chân Cơ: mỗi lượt chỉ được dùng Quỷ Tài một lần cho Lạc Thần của mình, để tránh rút bài vô hạn.
 
+## Bách khoa tướng
+
+Bấm **Bách khoa tướng** ở trang đầu, hoặc **Sửa bộ tướng** trong phòng chờ nếu là chủ phòng.
+
+- Sửa tên, phe, giới tính, máu, chân dung và kỹ năng của từng tướng; tắt tướng không muốn dùng; thêm hoặc xóa tướng.
+- Kỹ năng lấy từ 40 kỹ năng có sẵn, hoặc tự tạo theo ba dạng: dùng lá này làm lá khác, tăng chỉ số, và "khi … thì …". Mỗi tướng tối đa 5 kỹ năng. Cơ chế nằm ngoài các dạng này phải viết thêm trong `docs/engine.js`.
+- Thay đổi lưu trong trình duyệt đang dùng. Trong phòng online, cả phòng chơi theo bộ tướng của chủ phòng, kể cả ảnh.
+- **Xuất / Nhập** để chuyển sang máy khác. Muốn đổi bản gốc cho mọi người thì sửa bảng `DEFAULT` trong `docs/heroes.js`.
+
 ## Cập nhật trang
 
 GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở thư mục gốc chỉ chuyển hướng vào đó. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
@@ -37,7 +46,7 @@ GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở th�
 
 ## Khác với luật giấy
 
-- Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ 108 lá mới, ván không bao giờ hòa.
+- Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ 108 lá mới, ván không bao giờ hòa. Cuối lượt mỗi người giữ tối đa 40 lá.
 - Các kỹ năng gần như luôn có lợi tự kích hoạt: Gian Hùng, Thiên Đố, Lạc Thần, Thiết Kỵ, Tập Trí, Anh Tư, Khắc Kỷ, Liên Doanh, Kiêu Cơ, Bế Nguyệt.
 - Chủ công được cộng 1 máu khi có từ 5 người.
 - Vô Giải Khả Kích chỉ hỏi người đang có lá này, theo thứ tự lượt.
@@ -47,7 +56,9 @@ GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở th�
 
 | Tệp | Việc |
 |---|---|
-| `docs/engine.js` | Bài, tướng và toàn bộ luật |
+| `docs/engine.js` | Bài và toàn bộ luật |
+| `docs/heroes.js` | Tướng, kỹ năng và các khối tạo kỹ năng |
+| `docs/book.js` | Bách khoa tướng |
 | `docs/ai.js` | Cách máy ra quyết định |
 | `docs/room.js` | Phòng, ghế, trò chuyện |
 | `docs/client.js`, `style.css`, `index.html` | Giao diện và kết nối |
