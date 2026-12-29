@@ -96,13 +96,15 @@ const ROLESET = {
   7: ['lord', 'loyal', 'loyal', 'rebel', 'rebel', 'rebel', 'spy'],
   8: ['lord', 'loyal', 'loyal', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
 };
+// Song tướng: mỗi tướng góp nửa số máu gốc, phần dư 0,5 đổi thành dấu Âm Dương Ngư
+const FISH = 'Âm Dương Ngư', FISH_TEXT = 'Dùng một lần cả ván: bỏ dấu để rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.';
 const HARMFUL = new Set(['duel', 'nanman', 'wanjian', 'guohe', 'shunshou', 'jiedao', 'lebu', 'shandian']);
 
 class GameOver extends Error {}
 class Stopped extends Error {}
 
 class Game {
-  /** o: {players:[{name,bot}], ai, delay(ms), timeout(giây), onChange, rng} */
+  /** o: {players:[{name,bot}], dual (2 tướng), ai, delay(ms), timeout(giây), onChange, rng} */
   constructor(o) {
     this.o = Object.assign({ delay: 900, timeout: 30, onChange() {}, rng: Math.random }, o);
     this.cards = buildDeck();
@@ -111,7 +113,7 @@ class Game {
     this.seq = 0; this.rid = 0; this.turn = -1; this.turnNo = 0; this.phase = 'setup';
     this.pending = new Map(); this.result = null; this.stopped = false;
     this.players = o.players.map((p, i) => ({
-      i, name: p.name, bot: !!p.bot, auto: false, role: null, hero: null, h: null, hp: 0, max: 0,
+      i, name: p.name, bot: !!p.bot, auto: false, role: null, hero: null, hero2: null, fish: false, h: null, hp: 0, max: 0,
       hand: [], eq: { w: null, a: null, p: null, m: null }, judge: [], alive: true, est: 0, f: {},
     }));
   }
@@ -122,6 +124,7 @@ class Game {
   sleep(ms) { return ms > 0 ? new Promise(r => setTimeout(r, ms)) : Promise.resolve(); }
   changed() { this.o.onChange(this); }
   nm(p) { return p.h ? p.h.n : p.name; }
+  full(p) { return p.h.n + (p.hero2 ? ` + ${HEROES[p.hero2].n}` : ''); }
   cn(c) { return `${KINDS[c.k].n} ${RANK[c.n]}${SUIT[c.s]}`; }
   log(text, cls) { this.logs.push({ q: ++this.seq, text, cls: cls || '' }); if (this.logs.length > 200) this.logs.shift(); this.changed(); }
   effect(e) { this.fx.push(Object.assign({ q: ++this.seq }, e)); if (this.fx.length > 12) this.fx.shift(); }
@@ -132,7 +135,7 @@ class Game {
   after(p) { return this.order(p.i).filter(q => q !== p); }
   current() { return this.players[this.turn]; }
   lord() { return this.players.find(p => p.role === 'lord'); }
-  is(p, hero) { return p.hero === hero; }
+  is(p, hero) { return p.hero === hero || p.hero2 === hero; }
   eqs(p) { return ['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean); }
   own(p) { return [...p.hand, ...this.eqs(p)]; }
   hasAny(p) { return p.hand.length || this.eqs(p).length || p.judge.length; }
@@ -225,17 +228,22 @@ class Game {
   async confirm(p, prompt, ctx, yes = 'Có', no = 'Không') { return (await this.ask(p, { prompt, buttons: [{ v: 'y', label: yes }, { v: 'n', label: no }], ctx })).btn === 'y'; }
 
   // ---------- di chuyển bài ----------
+  /** Bài nằm hết trên tay mọi người: thêm một bộ 108 lá mới (id nối tiếp) để ván chơi tiếp. */
+  addDeck() {
+    const more = buildDeck(); for (const c of more) c.id += this.cards.length;
+    this.cards.push(...more); this.discard.push(...more); this.log('Đã cạn bài, xào thêm một bộ mới.', 'turn');
+  }
   top(n) {
     const out = [];
     while (out.length < n) {
-      if (!this.deck.length) { if (!this.discard.length) { this.discard.push(...out); this.end('none'); } this.deck = this.shuffle(this.discard); this.discard = []; }
+      if (!this.deck.length) { if (!this.discard.length) this.addDeck(); this.deck = this.shuffle(this.discard); this.discard = []; }
       out.push(this.deck.shift());
     }
     return out;
   }
   draw(p, n, why) { if (!p.alive || n <= 0) return []; const c = this.top(n); p.hand.push(...c); this.log(`${this.nm(p)} rút ${c.length} lá${why ? ` (${why})` : ''}.`); return c; }
   /** Lấy bài khỏi tay/trang bị của p, đưa đến: 'table' | 'discard' | người chơi. */
-  async lose(p, ids, to) {
+  async lose(p, ids, to, noRefill) {
     let hand = 0, eq = 0; const got = [];
     for (const id of ids) {
       const i = p.hand.findIndex(c => c.id === id);
@@ -244,7 +252,7 @@ class Game {
     }
     if (to === 'table') this.table.push(...got); else if (to === 'discard') this.discard.push(...got); else to.hand.push(...got);
     if (p.alive) {
-      if (hand && !p.hand.length && this.is(p, 'luxun')) this.draw(p, 1, 'Liên Doanh');
+      if (hand && !p.hand.length && !noRefill && this.is(p, 'luxun')) this.draw(p, 1, 'Liên Doanh');
       if (eq && this.is(p, 'sunshangxiang')) this.draw(p, 2 * eq, 'Kiêu Cơ');
     }
     return got;
@@ -333,8 +341,11 @@ class Game {
     let c = this.top(1)[0];
     this.table.push(c); this.show(p, [c], 'Phán xét'); this.log(`${this.nm(p)} phán xét ${reason}: ${this.cn(c)}.`, 'judge');
     for (const q of this.order(this.turn < 0 ? 0 : this.turn)) if (this.is(q, 'simayi') && q.hand.length) {
+      const selfLoop = q === p && reason === 'Lạc Thần'; // Tư Mã Ý + Chân Cơ: mỗi lượt đổi 1 lần, tránh rút vô hạn
+      if (selfLoop && p.f.guicai) continue;
       const a = await this.ask(q, { prompt: `Quỷ Tài: ${this.nm(p)} phán xét ${reason} ra ${this.cn(c)}. Đổi lá phán xét?`, show: [c], options: [{ skill: 'Quỷ Tài', src: q.hand.map(x => x.id), cmin: 1, cmax: 1 }], cancel: 'Không đổi', ctx: { t: 'guicai', who: p, card: c, good } });
       if (!a.cancel) {
+        if (selfLoop) p.f.guicai = true;
         c = this.cards[a.cards[0]]; this.show(q, [c], 'Quỷ Tài');
         this.log(`${this.nm(q)} dùng Quỷ Tài đổi thành ${this.cn(c)}.`, 'skill');
         await this.lose(q, a.cards, 'table');
@@ -415,10 +426,9 @@ class Game {
   }
   end(side) {
     const win = p => side === 'lord' ? p.role === 'lord' || p.role === 'loyal' : p.role === side;
-    // side 'none': cạn sạch bài, hòa
     this.result = { side, winners: this.players.filter(win).map(p => p.i) };
     this.phase = 'over';
-    this.log({ lord: 'Chủ công và Trung thần chiến thắng!', rebel: 'Phản tặc chiến thắng!', spy: 'Nội gián chiến thắng!', none: 'Đã cạn bài, ván đấu hòa.' }[side], 'win');
+    this.log({ lord: 'Chủ công và Trung thần chiến thắng!', rebel: 'Phản tặc chiến thắng!', spy: 'Nội gián chiến thắng!' }[side], 'win');
     throw new GameOver();
   }
 
@@ -630,6 +640,7 @@ class Game {
       else if (c.k === 'shunshou') one(others.filter(q => this.hasAny(q) && !this.is(q, 'luxun') && (far || this.dist(p, q) <= 1)));
       else if (c.k === 'jiedao') one(others.filter(q => q.eq.w && this.shaTargets(q).length));
     }
+    if (p.fish) O({ skill: FISH, act: 'fish' });
     const hand = p.hand.map(c => c.id), all = this.own(p).map(c => c.id), males = others.filter(q => q.h.g === 'm');
     if (this.is(p, 'liubei') && hand.length) O({ skill: 'Nhân Đức', act: 'rende', src: hand, cmin: 1, cmax: hand.length, tg: idx(others), tmin: 1, tmax: 1 });
     if (this.is(p, 'sunquan') && !p.f.zhiheng && all.length) O({ skill: 'Chế Hành', act: 'zhiheng', src: all, cmin: 1, cmax: all.length });
@@ -653,9 +664,10 @@ class Game {
     if (act !== 'rende' && a.cards.length) this.show(p, a.cards.map(i => this.cards[i]), sk);
     switch (act) {
       case 'rende': {
-        this.lean(p, t, 0.5); await this.lose(p, a.cards, t);
+        this.lean(p, t, 0.5); await this.lose(p, a.cards, t, true); // không kích hoạt Liên Doanh, tránh cho bài vô hạn khi ghép Lưu Bị với Lục Tốn
         const b = p.f.rende || 0; p.f.rende = b + a.cards.length; if (b < 2 && p.f.rende >= 2) this.heal(p, 1, 'Nhân Đức'); return;
       }
+      case 'fish': p.fish = false; this.draw(p, 1); return;
       case 'zhiheng': p.f.zhiheng = true; await this.lose(p, a.cards, 'discard'); this.draw(p, a.cards.length); return;
       case 'kurou': await this.loseHp(p, 1); if (p.alive) this.draw(p, 2); return;
       case 'fanjian': {
@@ -741,11 +753,14 @@ class Game {
     if (!p.alive) return;
 
     this.phase = 'discard';
-    const over = p.hand.length - p.hp;
+    let over = p.hand.length - p.hp;
     if (over > 0) {
       if (this.is(p, 'lvmeng') && !p.f.shaPlayed) this.log(`${this.nm(p)} giữ lại toàn bộ bài (Khắc Kỷ).`, 'skill');
-      else {
-        const a = await this.ask(p, { prompt: `Bỏ ${over} lá để còn ${p.hp} lá.`, options: [{ skill: '', src: p.hand.map(c => c.id), cmin: over, cmax: over }], ctx: { t: 'discard' } });
+      else if (p.fish && await this.confirm(p, `Bạn phải bỏ ${over} lá. Dùng ${FISH} để giữ thêm 2 lá?`, { t: 'fish', over }, 'Dùng', 'Không dùng')) {
+        p.fish = false; over -= 2; this.log(`${this.nm(p)} dùng ${FISH}, giữ thêm 2 lá.`, 'skill');
+      }
+      if (over > 0 && !(this.is(p, 'lvmeng') && !p.f.shaPlayed)) {
+        const a = await this.ask(p, { prompt: `Bỏ ${over} lá để còn ${p.hand.length - over} lá.`, options: [{ skill: '', src: p.hand.map(c => c.id), cmin: over, cmax: over }], ctx: { t: 'discard' } });
         this.show(p, a.cards.map(i => this.cards[i]), 'Bỏ'); this.log(`${this.nm(p)} bỏ ${over} lá.`); await this.lose(p, a.cards, 'discard');
       }
     }
@@ -767,26 +782,29 @@ class Game {
         }
       }
     }
-    if (this.is(p, 'xuchu') && await this.confirm(p, 'Lõa Y: rút 1 lá, lượt này Sát và Quyết Đấu gây thêm 1 sát thương?', { t: 'luoyi' })) { p.f.luoyi = true; n = 1; this.log(`${this.nm(p)} dùng Lõa Y.`, 'skill'); }
+    if (this.is(p, 'xuchu') && await this.confirm(p, 'Lõa Y: rút ít đi 1 lá, lượt này Sát và Quyết Đấu gây thêm 1 sát thương?', { t: 'luoyi' })) { p.f.luoyi = true; n--; this.log(`${this.nm(p)} dùng Lõa Y.`, 'skill'); }
     this.draw(p, n);
   }
 
   // ---------- cả ván ----------
-  setHero(p, key) {
-    p.hero = key; p.h = HEROES[key];
-    p.max = p.h.hp + (p.role === 'lord' && this.players.length >= 5 ? 1 : 0); p.hp = p.max;
+  /** key: chủ tướng (phe, giới tính); key2: phó tướng nếu chơi 2 tướng. */
+  setHero(p, key, key2) {
+    p.hero = key; p.hero2 = key2 || null; p.h = HEROES[key];
+    const hp = key2 ? (HEROES[key].hp + HEROES[key2].hp) / 2 : p.h.hp;
+    p.fish = hp % 1 > 0;
+    p.max = Math.floor(hp) + (p.role === 'lord' && this.players.length >= 5 ? 1 : 0); p.hp = p.max;
   }
   async setup() {
-    const n = this.players.length, roles = this.shuffle([...ROLESET[n]]);
+    const n = this.players.length, k = this.o.dual ? 2 : 1, roles = this.shuffle([...ROLESET[n]]);
     this.players.forEach((p, i) => { p.role = roles[i]; });
     const lord = this.lord(); this.log(`${lord.name} là Chủ công.`, 'turn');
     const lords = Object.keys(HEROES).filter(k => HEROES[k].lord), rest = this.shuffle(Object.keys(HEROES).filter(k => !HEROES[k].lord));
-    const pick = (p, list) => this.ask(p, { prompt: `Bạn là ${ROLE[p.role]}. Chọn tướng.`, picks: list.map(h => ({ v: h, hero: h })), pmin: 1, pmax: 1, time: 60, ctx: { t: 'hero' } });
-    this.setHero(lord, (await pick(lord, [...lords, ...rest.slice(0, 2)])).picks[0]);
-    this.log(`Chủ công chọn ${lord.h.n}.`, 'turn');
-    const pool = this.shuffle([...lords, ...rest].filter(k => k !== lord.hero)), each = Math.min(4, Math.floor(pool.length / (n - 1)));
-    const chosen = await Promise.all(this.others(lord).map(async p => [p, (await pick(p, pool.splice(0, each))).picks[0]]));
-    for (const [p, k] of chosen) this.setHero(p, k);
+    const pick = (p, list) => this.ask(p, { prompt: `Bạn là ${ROLE[p.role]}. ${this.o.dual ? 'Chọn chủ tướng rồi phó tướng' : 'Chọn tướng'}.`, picks: list.map(h => ({ v: h, hero: h })), pmin: k, pmax: k, time: k * 60, ctx: { t: 'hero' } });
+    this.setHero(lord, ...(await pick(lord, [...lords, ...rest.slice(0, k + 1)])).picks);
+    this.log(`Chủ công chọn ${this.full(lord)}.`, 'turn');
+    const pool = this.shuffle([...lords, ...rest].filter(h => !this.is(lord, h))), each = Math.min(k + 3, Math.floor(pool.length / (n - 1)));
+    const chosen = await Promise.all(this.others(lord).map(async p => [p, (await pick(p, pool.splice(0, each))).picks]));
+    for (const [p, h] of chosen) this.setHero(p, ...h);
     for (const p of this.players) p.hand.push(...this.top(4));
     this.log('Mỗi người nhận 4 lá. Bắt đầu!', 'turn');
   }
@@ -815,7 +833,7 @@ class Game {
       recent: this.recent, logs: this.logs.slice(-60), fx: this.fx, result: this.result,
       wait: [...this.pending.values()].map(x => ({ p: x.p.i, left: x.deadline - Date.now(), sec: x.sec })),
       players: this.players.map(p => ({
-        i: p.i, name: p.name, bot: p.bot, auto: p.auto, hero: p.hero, hp: p.hp, max: p.max, alive: p.alive, n: p.hand.length,
+        i: p.i, name: p.name, bot: p.bot, auto: p.auto, hero: p.hero, hero2: p.hero2, fish: p.fish, hp: p.hp, max: p.max, alive: p.alive, n: p.hand.length,
         eq: p.eq, judge: p.judge, role: over || !p.alive || p.role === 'lord' || p.i === me ? p.role : null,
         dist: this.players[me] && this.players[me].alive && p.alive && p.i !== me && p.hero ? this.dist(this.players[me], p) : null,
       })),
@@ -824,13 +842,13 @@ class Game {
     };
     if (e) {
       const r = e.req;
-      v.req = { id: r.id, prompt: r.prompt, cancel: r.cancel || null, buttons: r.buttons, picks: r.picks, pmin: r.pmin, pmax: r.pmax, order: r.order, show: r.show, play: r.ctx.t === 'play', left: e.deadline - Date.now(), sec: e.sec,
+      v.req = { id: r.id, prompt: r.prompt, heroes: r.ctx.t === 'hero', cancel: r.cancel || null, buttons: r.buttons, picks: r.picks, pmin: r.pmin, pmax: r.pmax, order: r.order, show: r.show, play: r.ctx.t === 'play', left: e.deadline - Date.now(), sec: e.sec,
         options: r.options.map(o => ({ skill: o.skill || '', k: o.k || '', src: o.src, cmin: o.cmin, cmax: o.cmax, tg: o.tg, tmin: o.tmin, tmax: o.tmax, hint: o.hint || '' })) };
     }
     return v;
   }
 }
 
-const api = { Game, KINDS, HEROES, ROLE, ROLESET, FACTION, SUIT, RANK, HARMFUL, isRed, isBlack, isEquip, buildDeck };
+const api = { Game, KINDS, HEROES, ROLE, ROLESET, FACTION, FISH, FISH_TEXT, SUIT, RANK, HARMFUL, isRed, isBlack, isEquip, buildDeck };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.QS = api;
 })(typeof self !== 'undefined' ? self : this);

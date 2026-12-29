@@ -21,7 +21,7 @@ function wild(g, p, req) {
 function verify(g) {
   const all = [...g.deck, ...g.discard, ...g.table];
   for (const p of g.players) all.push(...p.hand, ...g.eqs(p), ...p.judge.map(j => j.c));
-  if (all.length !== 108 || new Set(all).size !== 108) throw new Error(`Thất lạc bài: ${all.length}/${new Set(all).size}`);
+  if (all.length !== g.cards.length || new Set(all).size !== all.length) throw new Error(`Thất lạc bài: ${all.length}/${new Set(all).size}`);
   for (const p of g.players) {
     if (p.alive && p.h && (p.hp > p.max)) throw new Error('Máu vượt mức');
     for (const z in p.eq) if (p.eq[z] && KINDS[p.eq[z].k].t !== z) throw new Error('Sai ô trang bị');
@@ -31,15 +31,15 @@ function verify(g) {
 (async () => {
   const deck = buildDeck(), n = +process.argv[2] || 3000;
   if (deck.length !== 108 || Object.keys(HEROES).length !== 25) throw new Error('Thiếu bài hoặc tướng');
-  for (const mode of ['ai', 'wild']) {
+  for (const dual of [false, true]) for (const mode of ['ai', 'wild']) {
     const win = { lord: 0, rebel: 0, spy: 0, none: 0 }, five = { lord: 0, rebel: 0, spy: 0, none: 0 }; let turns = 0;
     for (let s = 0; s < n; s++) {
       const size = 2 + s % 7;
-      const g = new Game({ players: Array.from({ length: size }, (_, i) => ({ name: 'M' + i, bot: true })), ai: mode === 'ai' ? ai : wild, delay: 0, strict: true, rng: rngFrom(s + 1), maxTurns: 600 });
+      const g = new Game({ dual, players: Array.from({ length: size }, (_, i) => ({ name: 'M' + i, bot: true })), ai: mode === 'ai' ? ai : wild, delay: 0, strict: true, rng: rngFrom(s + 1), maxTurns: 600 });
       const turn = g.takeTurn.bind(g); g.takeTurn = async p => { await turn(p); g.flush(); verify(g); };
       let r; try { r = await g.run(); verify(g); } catch (e) { console.log(`LỖI ${mode} hạt ${s + 1}:`, e.stack, g.logs.slice(-8).map(l => l.text)); process.exit(1); }
       win[r ? r.side : 'none']++; if (size >= 5) five[r ? r.side : 'none']++; turns += g.turnNo;
     }
-    console.log(mode, n, 'ván | tất cả', win, '| 5–8 người', five, '| TB', (turns / n).toFixed(1), 'lượt');
+    console.log(dual ? '2 tướng' : '1 tướng', mode, n, 'ván | tất cả', win, '| 5–8 người', five, '| TB', (turns / n).toFixed(1), 'lượt');
   }
 })();

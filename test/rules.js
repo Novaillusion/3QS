@@ -15,6 +15,32 @@ function make(heroes, script = () => null) {
 const yes = kinds => (g, p, req) => { const i = req.options.findIndex(o => kinds.includes(o.k) || kinds.includes(o.act) || kinds.includes(o.skill)); return i >= 0 ? { opt: i, cards: req.options[i].src.slice(0, req.options[i].cmin), targets: req.options[i].tg.slice(0, req.options[i].tmin) } : null; };
 const black = c => c.s === 's' || c.s === 'c';
 const T = {
+  async 'Cạn bài: xào chồng bỏ, cạn cả hai thì thêm bộ mới'() {
+    const g = make(['caocao', 'ganning']), p = g.players[0];
+    g.discard = g.deck; g.deck = []; assert.equal(g.top(2).length, 2); assert.equal(g.cards.length, 108);
+    p.hand.push(...g.deck); g.deck = []; assert.equal(g.top(3).length, 3); assert.equal(g.cards.length, 216); assert(g.cards.every((c, i) => c.id === i));
+  },
+  async 'Song tướng: 4+4 = 4 máu, 3+3 = 3 máu, 4+3 = 3 máu và Âm Dương Ngư'() {
+    const g = make(['caocao', 'caocao']), p = g.players[1], hp = (a, b) => { g.setHero(p, a, b); return [p.max, p.fish]; };
+    assert.deepEqual(hp('guanyu', 'zhangfei'), [4, false]); assert.deepEqual(hp('guojia', 'simayi'), [3, false]); assert.deepEqual(hp('guanyu', 'guojia'), [3, true]);
+    assert(g.is(p, 'guanyu') && g.is(p, 'guojia')); assert.equal(p.h.f, 'shu');
+  },
+  async 'Âm Dương Ngư: rút 1 lá hoặc giữ thêm 2 lá, chỉ dùng một lần'() {
+    let g = make(['caocao', 'ganning'], yes(['Âm Dương Ngư'])), p = g.players[0]; g.setHero(p, 'guanyu', 'guojia');
+    await g.takeTurn(p); assert.equal(p.hand.length, 3); assert.equal(p.fish, false);
+    g = make(['caocao', 'ganning'], (g, p, r) => r.ctx.t === 'fish' ? { btn: 'y' } : null); p = g.players[0]; g.setHero(p, 'guanyu', 'guojia'); p.hand.push(...g.top(6));
+    await g.takeTurn(p); assert.equal(p.hand.length, 5); assert.equal(p.fish, false); p.hand.push(...g.top(2));
+    await g.takeTurn(p); assert.equal(p.hand.length, 3);
+  },
+  async 'Tư Mã Ý + Chân Cơ: Quỷ Tài chỉ đổi Lạc Thần 1 lần mỗi lượt'() {
+    const g = make(['caocao', 'ganning'], yes(['Quỷ Tài'])), p = g.players[0]; g.setHero(p, 'zhenji', 'simayi');
+    g.give(0, 'sha', black); g.next(c => c.s === 'h'); g.next(c => c.s === 'h'); g.next(c => c.s === 'h');
+    await g.takeTurn(p); assert.equal(g.logs.filter(l => /dùng Quỷ Tài/.test(l.text)).length, 1);
+  },
+  async 'Lưu Bị + Lục Tốn: Nhân Đức không kích hoạt Liên Doanh'() {
+    const g = make(['liubei', 'ganning']), p = g.players[0]; g.setHero(p, 'liubei', 'luxun'); const c = g.give(0, 'shan');
+    await g.skillAct(p, { o: { act: 'rende', skill: 'Nhân Đức' }, cards: [c.id], targets: [1] }); assert.equal(p.hand.length, 0);
+  },
   async 'Sát trúng khi không có Thiểm, bị né khi có'() {
     const g = make(['zhangfei', 'ganning'], yes(['shan'])), p = g.players[1];
     await g.use(0, g.give(0, 'sha'), [1]); assert.equal(p.hp, 3);

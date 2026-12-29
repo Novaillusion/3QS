@@ -17,6 +17,16 @@ Phòng nằm trong trình duyệt của chủ phòng, nên:
 - Các trình duyệt nối thẳng với nhau, dịch vụ công cộng [PeerJS](https://peerjs.com) giúp tìm thấy nhau. Người trong phòng có thể biết địa chỉ IP của nhau, và chủ phòng rành kỹ thuật có thể xem được bài của mọi người. Hãy chơi với người quen.
 - Một số mạng công ty hoặc 4G chặn kiểu nối này. Khi đó hãy đổi mạng, hoặc dùng máy chủ riêng ở dưới.
 
+## Chơi 2 tướng
+
+Chọn **2 tướng** ở phòng chờ hoặc ở mục Chơi với máy.
+
+- Tướng chọn trước là chủ tướng, quyết định phe và giới tính. Dùng được kỹ năng của cả hai tướng.
+- Mỗi tướng góp nửa số máu gốc: tướng 4 máu tính 2, tướng 3 máu tính 1,5. Tổng là 3–4 máu.
+- Dư nửa máu thì nhận dấu **Âm Dương Ngư**, dùng một lần cả ván: rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.
+- Ghép Lưu Bị với Lục Tốn: Nhân Đức không kích hoạt Liên Doanh, để tránh cho bài vô hạn.
+- Ghép Tư Mã Ý với Chân Cơ: mỗi lượt chỉ được dùng Quỷ Tài một lần cho Lạc Thần của mình, để tránh rút bài vô hạn.
+
 ## Cập nhật trang
 
 GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở thư mục gốc chỉ chuyển hướng vào đó. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
@@ -27,6 +37,7 @@ GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở th�
 
 ## Khác với luật giấy
 
+- Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ 108 lá mới, ván không bao giờ hòa.
 - Các kỹ năng gần như luôn có lợi tự kích hoạt: Gian Hùng, Thiên Đố, Lạc Thần, Thiết Kỵ, Tập Trí, Anh Tư, Khắc Kỷ, Liên Doanh, Kiêu Cơ, Bế Nguyệt.
 - Chủ công được cộng 1 máu khi có từ 5 người.
 - Vô Giải Khả Kích chỉ hỏi người đang có lá này, theo thứ tự lượt.
