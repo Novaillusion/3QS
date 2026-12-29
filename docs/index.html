@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3QS</title>
+<meta name="claude:search" content="Game thẻ bài Tam Quốc theo lượt, lối chơi vai ẩn, 2 đến 8 người. Chọn tướng, đánh bài và đoán phe với các đối thủ do máy điều khiển. Giao diện phẳng, tối giản, mỗi tướng là một ô màu với chữ Hán lớn. Tên gọi khác: board game thẻ bài, card game, Tam Quốc.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-online="0">
+<main id="home" class="screen">
+  <div class="intro">
+    <h1>3QS</h1>
+    <p class="lead">Chọn tướng, giấu vai, và tìm ra ai cùng phe với bạn.</p>
+    <label for="name">Tên của bạn</label>
+    <input id="name" maxlength="16" autocomplete="nickname" placeholder="Ví dụ: Minh">
+    <section id="onlineBox" hidden>
+      <button class="primary" id="create">Tạo phòng</button>
+      <form id="joinForm">
+        <input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Mã phòng" aria-label="Mã phòng">
+        <button id="join">Vào phòng</button>
+      </form>
+    </section>
+    <p id="previewNote" class="note" hidden>Đây là bản xem thử, chỉ chơi với máy. Chơi với bạn bè ở trang GitHub.</p>
+    <section id="soloBox">
+      <label for="size">Chơi với máy</label>
+      <div class="row"><select id="size" aria-label="Số người trong ván"></select><button id="solo">Bắt đầu</button></div>
+    </section>
+    <button class="link" id="homeRules">Luật chơi, bài và tướng</button>
+    <p id="homeErr" class="err" role="alert"></p>
+  </div>
+  <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <header class="bar"><h2>Phòng <span id="lobCode"></span></h2><button id="lobLeave">Rời phòng</button></header>
+  <div class="lobby">
+    <section>
+      <p>Gửi link này cho bạn bè:</p>
+      <div class="row"><input id="share" readonly aria-label="Link phòng"><button id="copy">Sao chép</button></div>
+      <p id="shareNote" class="note"></p>
+      <ol id="seats"></ol>
+      <p id="roles" class="note"></p>
+    </section>
+    <section id="hostBox">
+      <label for="time">Thời gian cho mỗi lần chọn</label>
+      <select id="time"><option value="15">15 giây</option><option value="30">30 giây</option><option value="60">60 giây</option><option value="600">Thong thả (10 phút)</option></select>
+      <label for="speed">Nhịp đánh của máy</label>
+      <select id="speed"><option value="cham">Chậm</option><option value="vua">Vừa</option><option value="nhanh">Nhanh</option></select>
+      <button id="addbot">Thêm máy</button>
+      <button id="start" class="primary">Bắt đầu ván</button>
+    </section>
+    <p id="guestNote" class="note">Đang chờ chủ phòng bắt đầu.</p>
+  </div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header class="bar">
+    <strong id="gTitle"></strong><span id="gDeck"></span>
+    <div class="tools">
+      <select id="gSpeed" aria-label="Nhịp đánh của máy"><option value="cham">Chậm</option><option value="vua">Vừa</option><option value="nhanh">Nhanh</option></select>
+      <button id="gLog" aria-expanded="false">Nhật ký</button><button id="gRules">Luật</button><button id="gLeave">Rời ván</button>
+    </div>
+  </header>
+  <div id="foes"></div>
+  <div class="middle">
+    <div id="table" aria-live="off"></div>
+    <aside id="side"><div id="log" role="log"></div><form id="chatForm"><input id="chat" maxlength="120" autocomplete="off" placeholder="Nhắn cả bàn" aria-label="Tin nhắn"><button>Gửi</button></form></aside>
+  </div>
+  <div id="ask"></div>
+  <div id="mine"><div id="me"></div><div id="hand"></div></div>
+  <svg id="fx" aria-hidden="true"></svg>
+</main>
+
+<div id="net" role="status" hidden>Mất kết nối. Đang nối lại…</div>
+<dialog id="dlg"><div id="dlgBody"></div><button id="dlgClose" class="primary">Đóng</button></dialog>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="room.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

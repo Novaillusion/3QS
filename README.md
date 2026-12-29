@@ -1,0 +1,45 @@
+# 3QS
+
+Game thẻ bài Tam Quốc chơi trên web, 2–8 người, vai ẩn. Thiếu người thì thêm máy.
+
+**Chơi:** https://novaillusion.github.io/3QS/
+
+## Chơi với bạn bè
+
+1. Một người mở trang, bấm **Tạo phòng** rồi gửi link cho cả nhóm.
+2. Mọi người mở link, nhập tên, bấm **Vào phòng**.
+3. Chủ phòng thêm máy cho đủ bàn rồi bắt đầu.
+
+Phòng nằm trong trình duyệt của chủ phòng, nên:
+
+- Chủ phòng phải giữ tab mở đến hết ván. Đóng hoặc tải lại tab là mất phòng. Nên dùng máy tính.
+- Khách rớt mạng hoặc tải lại trang trong cùng tab vẫn về đúng ghế. Vắng quá 15 giây thì máy chơi hộ.
+- Các trình duyệt nối thẳng với nhau, dịch vụ công cộng [PeerJS](https://peerjs.com) giúp tìm thấy nhau. Người trong phòng có thể biết địa chỉ IP của nhau, và chủ phòng rành kỹ thuật có thể xem được bài của mọi người. Hãy chơi với người quen.
+- Một số mạng công ty hoặc 4G chặn kiểu nối này. Khi đó hãy đổi mạng, hoặc dùng máy chủ riêng ở dưới.
+
+## Cập nhật trang
+
+GitHub Pages phát thư mục `docs/` của nhánh `main`. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
+
+## Máy chủ riêng (không bắt buộc)
+
+`npm install` rồi `npm start`, mở `http://localhost:3000`. Khi đó máy chủ giữ bài và ván chơi, không phụ thuộc chủ phòng. Cần nơi chạy được Node.js 18+ và WebSocket; GitHub Pages không chạy được phần này.
+
+## Khác với luật giấy
+
+- Các kỹ năng gần như luôn có lợi tự kích hoạt: Gian Hùng, Thiên Đố, Lạc Thần, Thiết Kỵ, Tập Trí, Anh Tư, Khắc Kỷ, Liên Doanh, Kiêu Cơ, Bế Nguyệt.
+- Chủ công được cộng 1 máu khi có từ 5 người.
+- Vô Giải Khả Kích chỉ hỏi người đang có lá này, theo thứ tự lượt.
+- Hai người chơi: một Chủ công, một Phản tặc.
+
+## Cấu trúc
+
+| Tệp | Việc |
+|---|---|
+| `docs/engine.js` | Bài, tướng và toàn bộ luật |
+| `docs/ai.js` | Cách máy ra quyết định |
+| `docs/room.js` | Phòng, ghế, trò chuyện |
+| `docs/client.js`, `style.css`, `index.html` | Giao diện và kết nối |
+| `docs/peerjs.min.js` | Thư viện PeerJS 1.5.4 (giấy phép MIT) |
+| `server.js` | Máy chủ riêng, không bắt buộc |
+| `test/` | `npm test` kiểm tra luật và cho máy tự chơi hàng nghìn ván |
