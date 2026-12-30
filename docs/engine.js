@@ -68,7 +68,7 @@ const ROLESET = {
   8: ['lord', 'loyal', 'loyal', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
 };
 // Song tướng: mỗi tướng góp nửa số máu gốc, phần dư 0,5 đổi thành dấu Âm Dương Ngư
-const BLOOD = 'Huyết Chiến', BLOOD_TEXT = 'Từ khi bàn chỉ còn 3 người (ván bắt đầu từ 4 người trở lên), mọi lá Đào chỉ được đánh như Sát hoặc Thiểm, không hồi máu hay cứu người được nữa.';
+const BLOOD = 'Huyết Chiến', BLOOD_TEXT = 'Từ khi bàn chỉ còn 3 người (ván bắt đầu từ 4 người trở lên), lá Đào chỉ được đánh như Sát hoặc Thiểm, không hồi máu hay cứu người được nữa. Các kỹ năng biến bài vẫn giữ nguyên, ví dụ Cấp Cứu vẫn dùng lá đỏ khác làm Đào.';
 const FISH = 'Âm Dương Ngư', FISH_TEXT = 'Dùng một lần cả ván: bỏ dấu để rút 1 lá trong giai đoạn ra bài, hoặc giữ thêm 2 lá trong giai đoạn bỏ bài của lượt đó.';
 const HARMFUL = new Set(['duel', 'nanman', 'wanjian', 'guohe', 'shunshou', 'jiedao', 'lebu', 'shandian']);
 
@@ -255,9 +255,8 @@ class Game {
   /** Lá đơn nào của p có thể dùng làm `kind`? */
   conv(p, kind) {
     const blood = this.blood;
-    if (blood && kind === 'tao') return [];
-    const out = p.hand.filter(c => c.k === kind).map(c => ({ skill: '', id: c.id }));
-    const add = (skill, cs) => { for (const c of cs) if (c.k !== kind && !(blood && c.k === 'tao' && kind !== 'sha' && kind !== 'shan')) out.push({ skill, id: c.id }); };
+    const out = p.hand.filter(c => c.k === kind && !(blood && kind === 'tao')).map(c => ({ skill: '', id: c.id }));
+    const add = (skill, cs) => { for (const c of cs) if (c.k !== kind) out.push({ skill, id: c.id }); };
     if (blood && (kind === 'sha' || kind === 'shan')) add(BLOOD, p.hand.filter(c => c.k === 'tao'));
     for (const s of p.custom) if (s.t === 'conv' && s.to === kind) add(s.n, this.own(p).filter(c => s.from === 'r' ? isRed(c.s) : s.from === 'b' ? isBlack(c.s) : c.s === s.from || c.k === s.from));
     if (kind === 'sha' && this.has(p, 'wusheng')) add('Võ Thánh', this.own(p).filter(c => isRed(c.s)));
@@ -640,7 +639,7 @@ class Game {
     const each = (k, id, skill) => {
       const one = tg => { if (!tg) O({ skill, k, src: [id], cmin: 1, cmax: 1 }); else if (tg.length) O({ skill, k, src: [id], cmin: 1, cmax: 1, tg: idx(tg), tmin: 1, tmax: 1 }); };
       if (isEquip(k) || ['wuzhong', 'nanman', 'wanjian', 'taoyuan', 'wugu'].includes(k)) one();
-      else if (k === 'tao') { if (p.hp < p.max && !this.blood) one(); }
+      else if (k === 'tao') { if (p.hp < p.max && (skill || !this.blood)) one(); }
       else if (k === 'shandian') { if (!p.judge.some(j => j.k === 'shandian')) one(); }
       else if (k === 'duel') one(others.filter(q => this.canBeHit(q)));
       else if (k === 'shunshou') one(others.filter(q => this.hasAny(q) && !this.has(q, 'qianxun') && (far || this.dist(p, q, [id]) <= 1)));

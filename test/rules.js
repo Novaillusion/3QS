@@ -24,8 +24,10 @@ const T = {
     assert(!g.blood); assert(g.playOpts(a).some(o => o.k === 'tao'));
     g.players[2].alive = false; assert(!g.blood); b.alive = false; assert(g.blood);
     assert.deepEqual(g.playOpts(a).filter(o => o.src.includes(c.id)).map(o => o.k), ['sha']);
-    g.give(3, 'shan', c => c.s === 'd'); assert.equal(g.conv(d, 'tao').length, 0); // Cấp Cứu cũng mất tác dụng
-    e.hand.push(g.take(c => c.k === 'tao' && c.s === 'd')); assert.equal(g.conv(e, 'lebu').length, 0); // không dùng Đào ♦ cho Quốc Sắc
+    const red = g.give(3, 'shan', c => c.s === 'd'); d.hand.push(g.take(c => c.k === 'tao' && c.s === 'h')); // Cấp Cứu: lá đỏ khác thì được, chính lá Đào thì không
+    assert.deepEqual(g.conv(d, 'tao'), [{ skill: 'Cấp Cứu', id: red.id }]);
+    a.hp = 1; await g.damage(b, a, 1, null); assert.equal(a.hp, 1); assert(!d.hand.includes(red));
+    e.hand.push(g.take(c => c.k === 'tao' && c.s === 'd')); assert.equal(g.conv(e, 'lebu').length, 1); // Quốc Sắc vẫn dùng được Đào ♦
     await g.use(0, g.give(0, 'sha'), [4]); assert.equal(e.hp, 3); assert.equal(e.hand.length, 0); // đánh Đào làm Thiểm
     const h = make(['caocao', 'ganning', 'zhangfei']); assert(!h.blood); // ván 3 người thì không áp dụng
   },

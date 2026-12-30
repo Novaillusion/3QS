@@ -46,7 +46,7 @@ GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở th�
 
 ## Huyết Chiến
 
-Ván bắt đầu từ 4 người trở lên: khi chỉ còn 3 người sống, mọi lá Đào chỉ được đánh như Sát hoặc Thiểm đến hết ván. Kỹ năng dùng lá khác làm Đào (như Cấp Cứu) cũng mất tác dụng. Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.
+Ván bắt đầu từ 4 người trở lên: khi chỉ còn 3 người sống, lá Đào chỉ được đánh như Sát hoặc Thiểm đến hết ván. Các kỹ năng biến bài giữ nguyên, ví dụ Cấp Cứu vẫn dùng lá đỏ khác làm Đào. Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.
 
 ## Khác với luật giấy
 
