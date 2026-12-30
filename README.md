@@ -40,6 +40,10 @@ Bấm **Bách khoa tướng** ở trang đầu, hoặc **Sửa bộ tướng** t
 
 GitHub Pages phát nhánh `main`. Game nằm trong `docs/`; `index.html` ở thư mục gốc chỉ chuyển hướng vào đó. Đẩy thay đổi lên `main` là trang tự cập nhật sau khoảng một, hai phút. Trước khi đẩy, chạy `npm test`.
 
+## Trên điện thoại
+
+Bàn chơi luôn nằm ngang. Cầm dọc thì cả bàn tự xoay 90°, chỉ cần nghiêng máy sang; bật tự động xoay thì trình duyệt tự chuyển. Trên Android có thêm nút **Toàn màn hình**, vừa ẩn thanh địa chỉ vừa khóa hướng ngang.
+
 ## Máy chủ riêng (không bắt buộc)
 
 `npm install` rồi `npm start`, mở `http://localhost:3000`. Khi đó máy chủ giữ bài và ván chơi, không phụ thuộc chủ phòng. Cần nơi chạy được Node.js 18+ và WebSocket; GitHub Pages không chạy được phần này.

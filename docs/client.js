@@ -26,7 +26,19 @@ function put(el, html) {
   if (key) { const n = [...el.querySelectorAll('[data-k]')].find(e => e.dataset.k === key); if (n) n.focus({ preventScroll: true }); }
   return true;
 }
-const screen = id => { for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id; };
+const screen = id => { for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id; layout(); };
+/** Điện thoại luôn chơi ở bố cục ngang; đang cầm dọc thì xoay cả bàn 90°. */
+let land = false, rot = false, slim = false;
+function layout() {
+  const w = innerWidth, h = innerHeight, typing = document.activeElement && document.activeElement.id === 'chat';
+  if (typing && land) return; // bàn phím đang mở làm đổi kích thước, giữ nguyên bố cục
+  land = matchMedia('(pointer:coarse)').matches && Math.min(w, h) <= 500; rot = land && h > w; slim = !land && w <= 700;
+  const g = $('game'), on = !g.hidden;
+  g.classList.toggle('land', land); g.classList.toggle('low', land && Math.min(w, h) < 385); g.classList.toggle('slim', slim); g.classList.toggle('rot', rot); document.body.classList.toggle('rot', rot && on);
+  $('gFull').hidden = !land || !document.fullscreenEnabled || !!document.fullscreenElement;
+}
+addEventListener('resize', () => { layout(); if (S && S.t === 'game') draw(); });
+document.addEventListener('fullscreenchange', layout);
 
 // ---------- kết nối ----------
 function token() { let t = store(SS, '3qs-token'); if (!t) { t = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); store(SS, '3qs-token', t); } return t; }
@@ -246,7 +258,7 @@ function playerHTML(p, v, mine) {
   const eq = ['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean).map(c => mine ? eqLine(c, 'button', (sel && sel.cards.includes(c.id) ? 'on' : src && src.has(c.id) ? 'can' : ''), `data-k="c${c.id}" data-card="${c.id}"`) : eqLine(c, 'div', '', '')).join('');
   const jd = p.judge.map(j => `<div class="eq jd" title="${esc(KINDS[j.k].d)}"><span class="han">${KINDS[j.k].c}</span><b>${KINDS[j.k].n}</b></div>`).join('');
   return `<div class="p ${v.turn === p.i ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${on ? 'on' : can ? 'can' : ''} ${o && o.tg.length && !can && p.alive && !mine ? 'off' : ''}" data-p="${p.i}" ${can ? `role="button" tabindex="0" data-k="p${p.i}" aria-pressed="${on}"` : ''}>
-<div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${window.innerWidth < 700 ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}
+<div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}
 <div class="info"><button class="nm" data-k="i${p.i}" data-info="${p.i}">${heroesOf(p).length ? heroesOf(p).map(h => h.n).join('<br>') : esc(p.name)}</button><div class="who">${esc(p.name)}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
 ${v.wait.some(w => w.p === p.i) && !mine ? `<div class="tm"><i data-t="${p.i}"></i></div>` : ''}</div>`;
 }
@@ -306,7 +318,7 @@ function askHTML(v) {
   let b = '';
   if (r.options.length) {
     b += skills.map(s => `<button class="sk" data-k="s${esc(s)}" data-skill="${esc(s)}" aria-pressed="${sel.skill === s}">${esc(s)}</button>`).join('');
-    b += `<button class="go" data-k="go" data-go ${ready() ? '' : 'disabled'}>${o && o.k ? (isEquip(o.k) ? 'Trang bị ' : 'Đánh ') + KINDS[o.k].n : 'Xác nhận'}</button>`;
+    b += `<button class="go" data-k="go" data-go ${ready() ? '' : 'disabled'}>${o && o.k ? (isEquip(o.k) ? 'Trang bị' : 'Đánh') + (land ? '' : ' ' + KINDS[o.k].n) : 'Xác nhận'}</button>`;
   }
   if (r.buttons) b += r.buttons.map(x => SUIT[x.v] === x.label && x.label ? `<button class="suit ${isRed(x.v) ? 'red' : ''}" data-k="b${x.v}" data-btn="${esc(x.v)}">${x.label}</button>` : `<button data-k="b${esc(x.v)}" data-btn="${esc(x.v)}">${esc(x.label)}</button>`).join('');
   if (r.heroes && r.pmax > 1) {
@@ -340,6 +352,8 @@ function tableHTML(v) {
 function draw() {
   const v = S.v, me = v.players[v.me], n = v.players.length;
   $('gTitle').textContent = (link && link.solo ? 'Chơi với máy' : 'Phòng ' + S.code) + (v.turnNo ? `, lượt ${v.turnNo}` : '');
+  const r = v.req, G = $('game').classList;
+  G.toggle('focus', !!(v.phase === 'over' || (r && r.heroes))); G.toggle('peek', !!(r && !r.heroes && (r.picks || r.order)));
   $('gBlood').hidden = !v.blood;
   $('gDeck').textContent = `Còn ${v.deck} lá, đã bỏ ${v.discard}`;
   $('gSpeed').hidden = !S.host; $('gSpeed').value = S.speed; $('chatForm').hidden = !!(link && link.solo);
@@ -358,7 +372,7 @@ setInterval(tick, 250);
 // ---------- hiệu ứng ----------
 function effects(v) {
   const box = $('game').getBoundingClientRect(), el = i => document.querySelector(`#game [data-p="${i}"]`);
-  const mid = i => { const e = el(i); if (!e) return null; const r = e.querySelector('.face').getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top]; };
+  const mid = i => { const e = el(i); if (!e) return null; const r = e.querySelector('.face').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return rot ? [y - box.top, box.right - x] : [x - box.left, y - box.top]; };
   for (const f of v.fx) {
     if (f.q <= lastFx) continue; lastFx = f.q;
     const a = mid(f.p); if (!a) continue;
@@ -393,7 +407,7 @@ function rules() {
 $('game').addEventListener('click', e => {
   const t = e.target.closest('button,[data-p]'); if (!t || !S || S.t !== 'game') return; const d = t.dataset;
   if (d.card !== undefined) { const c = findCard(+d.card); if (req() && req().options.length && c && cardSet().has(c.id)) tapCard(c.id); else if (c) dialog(`<h2>${KINDS[c.k].n}</h2><p>${KINDS[c.k].d}</p>`); }
-  else if (d.info !== undefined) heroInfo(S.v.players[+d.info]);
+  else if (d.info !== undefined) { if (!land || !tapTarget(+d.info)) heroInfo(S.v.players[+d.info]); }
   else if (d.p !== undefined) { if (!tapTarget(+d.p)) heroInfo(S.v.players[+d.p]); }
   else if (d.skill !== undefined) { sel.skill = sel.skill === d.skill ? '' : d.skill; const c = sel.cards; sel.cards = inMode().some(o => c.length <= o.cmax && c.every(x => o.src.includes(x))) ? c : []; autoTarget(); draw(); }
   else if (d.go !== undefined) go();
@@ -411,6 +425,9 @@ $('game').addEventListener('click', e => {
 $('game').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-p]')) { e.preventDefault(); tapTarget(+e.target.dataset.p); } });
 $('hand').addEventListener('dblclick', e => { const t = e.target.closest('[data-card]'); if (t && sel && req()) { const id = +t.dataset.card; if (!sel.cards.includes(id)) tapCard(id); go(); } });
 $('gLog').onclick = () => { const on = $('side').classList.toggle('open'); $('gLog').setAttribute('aria-expanded', on); $('log').scrollTop = 1e9; };
+// Toàn màn hình rồi khóa hướng ngang nếu trình duyệt cho phép (Android); iPhone vẫn dùng cách xoay bằng CSS
+$('gFull').onclick = async () => { try { await document.documentElement.requestFullscreen(); await screenLock(); } catch { /* không hỗ trợ */ } layout(); };
+const screenLock = () => window.screen.orientation && window.screen.orientation.lock ? window.screen.orientation.lock('landscape') : null;
 $('gBlood').onclick = () => dialog(`<h2>${BLOOD}</h2><p>${BLOOD_TEXT}</p>`);
 $('gRules').onclick = $('homeRules').onclick = rules;
 $('dlgClose').onclick = () => $('dlg').close();
@@ -431,6 +448,7 @@ $('start').onclick = () => send({ t: 'start' });
 $('seats').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) send({ t: 'kick', seat: +b.dataset.kick }); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('share').value); $('copy').textContent = 'Đã chép'; } catch { $('share').select(); $('copy').textContent = 'Nhấn Ctrl+C'; } setTimeout(() => { $('copy').textContent = 'Sao chép'; }, 2000); };
 $('chatForm').onsubmit = e => { e.preventDefault(); const x = $('chat').value.trim(); if (x) send({ t: 'chat', text: x }); $('chat').value = ''; };
+$('chat').onblur = () => setTimeout(layout, 300);
 $('create').onclick = () => goOnline(null);
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (c) goOnline(c); else $('code').focus(); };
 $('solo').onclick = () => goSolo(+$('size').value, +$('soloHeroes').value);
