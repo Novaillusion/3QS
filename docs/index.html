@@ -50,8 +50,8 @@
       <select id="heroes"><option value="1">1 tướng</option><option value="2">2 tướng</option></select>
       <label for="time">Thời gian cho mỗi lần chọn</label>
       <select id="time"><option value="15">15 giây</option><option value="30">30 giây</option><option value="60">60 giây</option><option value="600">Thong thả (10 phút)</option></select>
-      <label for="speed">Nhịp đánh của máy</label>
-      <select id="speed"><option value="cham">Chậm</option><option value="vua">Vừa</option><option value="nhanh">Nhanh</option></select>
+      <label for="speed">Nghỉ giữa các hành động</label>
+      <select id="speed"><option value="cham">Chậm (2 giây)</option><option value="vua">Vừa (1 giây)</option><option value="nhanh">Nhanh (0,5 giây)</option></select>
       <button id="lobBook">Sửa bộ tướng</button>
       <button id="addbot">Thêm máy</button>
       <button id="start" class="primary">Bắt đầu ván</button>
@@ -64,7 +64,7 @@
   <header class="bar">
     <strong id="gTitle"></strong><button id="gBlood" hidden>Huyết Chiến</button><span id="gDeck"></span>
     <div class="tools">
-      <select id="gSpeed" aria-label="Nhịp đánh của máy"><option value="cham">Chậm</option><option value="vua">Vừa</option><option value="nhanh">Nhanh</option></select>
+      <select id="gSpeed" aria-label="Nghỉ giữa các hành động"><option value="cham">Chậm 2s</option><option value="vua">Vừa 1s</option><option value="nhanh">Nhanh 0,5s</option></select>
       <button id="gFull" hidden>Toàn màn hình</button><button id="gLog" aria-expanded="false">Nhật ký</button><button id="gRules">Luật</button><button id="gLeave">Rời ván</button>
     </div>
   </header>

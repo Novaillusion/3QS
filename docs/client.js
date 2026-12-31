@@ -177,7 +177,7 @@ function goSolo(n, heroes) {
   if (link) link.close();
   const room = new QSRoom('', { solo: true }); let on = true;
   const recv = m => { if (on) receive(JSON.parse(JSON.stringify(m))); };
-  room.time = 600; room.heroes = heroes; room.speed = store(LS, '3qs-speed') || 'vua';
+  room.time = 600; room.heroes = heroes; room.speed = store(LS, '3qs-pace') || 'vua';
   const seat = room.join('solo', myName(), recv);
   for (let i = 1; i < n; i++) room.addBot();
   if (QSBook.changed()) room.handle(seat, { t: 'roster', data: QSBook.data() });
@@ -259,7 +259,7 @@ function playerHTML(p, v, mine) {
   const jd = p.judge.map(j => `<div class="eq jd" title="${esc(KINDS[j.k].d)}"><span class="han">${KINDS[j.k].c}</span><b>${KINDS[j.k].n}</b></div>`).join('');
   return `<div class="p ${v.turn === p.i ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${on ? 'on' : can ? 'can' : ''} ${o && o.tg.length && !can && p.alive && !mine ? 'off' : ''}" data-p="${p.i}" ${can ? `role="button" tabindex="0" data-k="p${p.i}" aria-pressed="${on}"` : ''}>
 <div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}
-<div class="info"><button class="nm" data-k="i${p.i}" data-info="${p.i}">${heroesOf(p).length ? heroesOf(p).map(h => h.n).join('<br>') : esc(p.name)}</button><div class="who">${esc(p.name)}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
+<div class="info"><div class="act">${p.act ? `<span data-q="${p.act.q}">${esc(p.act.text)}</span>` : ''}</div><button class="nm" data-k="i${p.i}" data-info="${p.i}">${heroesOf(p).length ? heroesOf(p).map(h => h.n).join('<br>') : esc(p.name)}</button><div class="who">${esc(p.name)}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
 ${v.wait.some(w => w.p === p.i) && !mine ? `<div class="tm"><i data-t="${p.i}"></i></div>` : ''}</div>`;
 }
 
@@ -435,7 +435,7 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').cl
 let sure = 0;
 $('gLeave').onclick = () => { if (S && S.v.phase !== 'over' && Date.now() - sure > 3000) { sure = Date.now(); $('gLeave').textContent = 'Chắc chưa?'; setTimeout(() => { $('gLeave').textContent = 'Rời ván'; }, 3000); return; } quit(); };
 $('lobLeave').onclick = () => quit();
-$('gSpeed').onchange = e => { store(LS, '3qs-speed', e.target.value); send({ t: 'speed', v: e.target.value }); };
+$('gSpeed').onchange = e => { store(LS, '3qs-pace', e.target.value); send({ t: 'speed', v: e.target.value }); };
 $('speed').onchange = e => send({ t: 'speed', v: e.target.value });
 $('heroes').onchange = e => send({ t: 'heroes', v: +e.target.value });
 $('time').onchange = e => send({ t: 'time', v: +e.target.value });

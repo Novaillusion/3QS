@@ -7,7 +7,7 @@ const { HEROES, cleanRoster, build, problem } = node ? require('./heroes.js') : 
 const ai = node ? require('./ai.js') : root.QSAI;
 const BOTS = ['Mây', 'Gió', 'Núi', 'Sông', 'Trăng', 'Sấm', 'Tuyết', 'Sương'];
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, n);
-const SPEED = { cham: 1500, vua: 900, nhanh: 450 };
+const SPEED = { cham: 2000, vua: 1000, nhanh: 500 }; // nghỉ giữa hai hành động (ms)
 
 class Room {
   constructor(code, opt = {}) {
