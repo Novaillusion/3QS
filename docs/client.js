@@ -252,13 +252,15 @@ function hpHTML(p) {
 }
 const eqName = c => { const K = KINDS[c.k]; return K.t === 'w' ? `${K.n} (${K.r})` : K.t === 'p' ? `${K.n} +1` : K.t === 'm' ? `${K.n} −1` : K.n; };
 const eqLine = (c, tag, cls, attr) => `<${tag} class="eq ${cls}" ${attr} title="${esc(KINDS[c.k].n + ' ' + RANK[c.n] + SUIT[c.s] + ': ' + KINDS[c.k].d)}"><span class="han">${KINDS[c.k].c}</span><b>${eqName(c)}${tag === 'button' ? ` ${RANK[c.n]}${SUIT[c.s]}` : ''}</b></${tag}>`;
+/** Thứ tự đánh, Chủ công là 1; giữ nguyên cả khi có người tử trận. */
+function seatNo(p, v) { const l = v.players.findIndex(q => q.role === 'lord'), n = v.players.length; return l < 0 ? 0 : (p.i - l + n) % n + 1; }
 function playerHTML(p, v, mine) {
   const o = option(), can = o && o.tg.includes(p.i), on = sel && sel.targets.includes(p.i), H = p.hero && R[p.hero];
   const src = mine && v.req && cardSet();
   const eq = ['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean).map(c => mine ? eqLine(c, 'button', (sel && sel.cards.includes(c.id) ? 'on' : src && src.has(c.id) ? 'can' : ''), `data-k="c${c.id}" data-card="${c.id}"`) : eqLine(c, 'div', '', '')).join('');
   const jd = p.judge.map(j => `<div class="eq jd" title="${esc(KINDS[j.k].d)}"><span class="han">${KINDS[j.k].c}</span><b>${KINDS[j.k].n}</b></div>`).join('');
   return `<div class="p ${v.turn === p.i ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${on ? 'on' : can ? 'can' : ''} ${o && o.tg.length && !can && p.alive && !mine ? 'off' : ''}" data-p="${p.i}" ${can ? `role="button" tabindex="0" data-k="p${p.i}" aria-pressed="${on}"` : ''}>
-<div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}
+<div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}${seatNo(p, v) ? `<span class="no" title="Thứ tự đánh" aria-label="Thứ tự đánh ${seatNo(p, v)}">${seatNo(p, v)}</span>` : ''}
 <div class="info"><div class="act">${p.act ? `<span data-q="${p.act.q}">${esc(p.act.text)}</span>` : ''}</div><button class="nm" data-k="i${p.i}" data-info="${p.i}">${heroesOf(p).length ? heroesOf(p).map(h => h.n).join('<br>') : esc(p.name)}</button><div class="who">${esc(p.name)}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
 ${v.wait.some(w => w.p === p.i) && !mine ? `<div class="tm"><i data-t="${p.i}"></i></div>` : ''}</div>`;
 }
@@ -397,6 +399,7 @@ function rules() {
 <h3>Một lượt</h3><p>Phán xét các lá trước mặt, rút 2 lá, ra bài tùy ý (Sát chỉ 1 lần), rồi bỏ bớt cho đến khi số lá trên tay bằng số máu.</p>
 <h3>Chơi 2 tướng</h3><p>Hai tướng phải cùng phe. Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Giới tính tính theo chủ tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
 <h3>${BLOOD}</h3><p>${BLOOD_TEXT} Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.</p>
+<p>Số tròn ở góc mỗi người là thứ tự đánh, bắt đầu từ Chủ công.</p>
 <h3>Khoảng cách</h3><p>Hai người ngồi cạnh nhau cách nhau 1. Không có vũ khí thì chỉ Sát được người ở khoảng cách 1; vũ khí tăng tầm đánh. Người tử trận không còn được tính.</p>
 <h3>Thao tác</h3><p>Chạm lá bài, chạm mục tiêu có viền vàng, rồi bấm nút vàng. Kỹ năng là các nút cạnh đó. Chạm tên tướng để xem kỹ năng của họ.</p>
 <details><summary>Bài cơ bản và cẩm nang</summary>${list(k => ['basic', 'trick', 'delay'].includes(k.t))}</details><details><summary>Trang bị</summary>${list(k => ['w', 'a', 'p', 'm'].includes(k.t))}</details>
