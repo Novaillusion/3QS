@@ -73,6 +73,7 @@ Hỏa Thiêu Liên Doanh vốn dùng "đội hình" của Quốc Chiến. Ở đ
 | `docs/engine.js` | Bài và toàn bộ luật |
 | `docs/heroes.js` | Tướng, kỹ năng và các khối tạo kỹ năng |
 | `docs/book.js` | Bách khoa tướng |
+| `docs/art.js` | Tranh các lá bài, vẽ riêng cho 3QS bằng code |
 | `docs/fx.js` | Hiệu ứng lửa và sét |
 | `docs/ai.js` | Cách máy ra quyết định |
 | `docs/room.js` | Phòng, ghế, trò chuyện |

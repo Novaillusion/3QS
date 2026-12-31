@@ -108,11 +108,14 @@ textarea{width:100%;font:13px/1.45 ui-monospace,monospace;color:inherit;backgrou
 #chatForm{padding:8px;border-top:1.5px solid var(--line)}
 .c{flex:none;position:relative;width:80px;height:112px;border-radius:8px;border:1.5px solid #cfccc4;background:var(--card);color:#19191b;padding:5px 6px;display:flex;flex-direction:column;text-align:start;font-weight:500;line-height:1.15;min-height:0}
 .c .r{font-weight:800;font-size:16px;line-height:1}.c.red .r{color:var(--red)}
-.c .han{flex:1;display:grid;place-items:center;font-size:38px}
-.c.tb .han{color:var(--red)}.c.te .han{color:var(--wei)}.c.tk .han{color:#5a4a86}
-.c .han{min-height:0}.c .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;flex:none;font-size:13px;text-align:center;letter-spacing:-.02em}
-.c.sm{width:66px;height:96px}.c.sm .han{font-size:30px}.c.sm .t{font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.c.el-f .han{color:#e85a00}.c.el-t .han{color:#5a3fd6}.c.el-f::after,.c.el-t::after{content:'火';position:absolute;top:4px;right:5px;font:700 14px/1.2 "Noto Serif TC","Songti TC","PMingLiU","Noto Serif CJK TC",serif;color:#fff;background:#e85a00;border-radius:4px;padding:1px 3px}.c.el-t::after{content:'雷';background:#5a3fd6}
+.c{overflow:hidden}
+.c .art{position:absolute;left:4%;width:92%;top:13px;height:calc(100% - 38px)}
+.c .r,.c .t{position:relative;z-index:1;text-shadow:0 0 3px var(--card),0 0 3px var(--card),0 0 2px var(--card)}.c .t{margin:auto -6px 0;padding:0 3px;background:color-mix(in srgb,var(--card) 84%,transparent)}
+.cardinfo{display:flex;gap:14px;align-items:center}.cardinfo .art{width:84px;height:84px;flex:none;background:#fffdf8;border-radius:8px;padding:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding-bottom:12px}.cards .art{width:62px;height:62px}.cards p{font-size:14px;line-height:1.4}
+.c .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;flex:none;font-size:13px;text-align:center;letter-spacing:-.02em}
+.c.sm{width:66px;height:96px}.c.sm .t{font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.c.el-f::after,.c.el-t::after{content:'火';position:absolute;top:4px;right:5px;font:700 14px/1.2 "Noto Serif TC","Songti TC","PMingLiU","Noto Serif CJK TC",serif;color:#fff;background:#e85a00;border-radius:4px;padding:1px 3px;z-index:1}.c.el-t::after{content:'雷';background:#5a3fd6}
 #table .c{animation:in .2s}@keyframes in{from{transform:translateY(-10px);opacity:0}}
 #ask{flex:none;padding:8px 14px;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:62px;border-top:1.5px solid var(--line);position:relative}
 #ask .q{flex:1 1 260px;line-height:1.35}#ask .q small{display:block;color:var(--soft);font-size:14px}
@@ -214,7 +217,8 @@ body.rot #net{top:0;left:auto;right:0;width:100dvh;transform-origin:100% 0;trans
   .who{display:none}#foes .eqs{flex-direction:row;gap:4px;overflow:hidden;min-height:15px}#foes .eq b{display:none}#foes .eq,#foes .eq .han{font-size:13px;line-height:15px}
   .middle{grid-column:1/-1;grid-row:3;margin:2px 0 0}
   #table{padding:4px 8px;gap:4px 8px}#table .last{font-size:12px;line-height:1.2}
-  #table .c.sm{width:52px;height:64px;padding:3px 4px;.r{font-size:13px}.han{font-size:26px}.t{display:none}}
+  #table .c.sm{width:52px;height:64px;padding:3px 4px;.r{font-size:13px}.t{display:none}}
+  #table .c.sm .art{top:12px;height:calc(100% - 15px)}
   .pl{flex-direction:row;font-size:12px;gap:4px;max-width:120px;text-align:start}.pl~.last{display:none}
   #mine{display:contents}
   #me{grid-column:1;grid-row:4/6;width:auto;padding:6px 0 6px 8px;border-top:1.5px solid var(--line);display:flex}
@@ -227,10 +231,10 @@ body.rot #net{top:0;left:auto;right:0;width:100dvh;transform-origin:100% 0;trans
   #ask .acts button{flex:none;min-height:36px;padding:0 11px;font-size:14px}#ask .suit{min-width:46px;font-size:20px}
   #hand{grid-column:2;grid-row:5;min-height:0;padding:13px 8px 6px}
   .slot{flex-basis:70px;min-width:40px}
-  #hand .c{width:66px;height:86px;padding:4px 5px;.r{font-size:14px}.han{font-size:28px}.t{font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+  #hand .c{width:66px;height:86px;padding:4px 5px;.r{font-size:14px}.t{font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
   #hand .c.on{transform:translateY(-9px)}
   #side{position:absolute;inset:36px 0 0 auto;width:min(320px,60%);z-index:6;display:none}#side.open{display:flex}
-  .picks{gap:12px}.picks .c{width:78px;height:96px;.han{font-size:28px}.t{font-size:12px;line-height:1.1}}
+  .picks{gap:12px}.picks .c{width:78px;height:96px;.t{font-size:12px;line-height:1.1}}
   .over{gap:6px}.over h2{font-size:20px}
   /* chọn tướng, xem kết quả: dành cả màn hình cho khung giữa */
   &.focus :is(#foes,#me,#hand){display:none}&.focus #ask{grid-column:1/-1}
@@ -241,9 +245,9 @@ body.rot #net{top:0;left:auto;right:0;width:100dvh;transform-origin:100% 0;trans
   &.low{
     #foes .act{height:0;margin-bottom:-1px;span{top:-18px}}
     .face{height:36px}.p .info{padding:2px 5px 3px}#foes{padding:9px 8px 3px}.bar{padding:1px 8px}
-    #hand{padding:10px 8px 5px}#hand .c{height:76px;.han{font-size:24px}.t{line-height:1.05}}#me{padding:4px 0 4px 8px}
+    #hand{padding:10px 8px 5px}#hand .c{height:76px;.t{line-height:1.05}}#me{padding:4px 0 4px 8px}
     #ask{min-height:42px;padding:2px 8px}#ask .acts button{min-height:34px}#ask .q{font-size:12.5px}
-    #table{padding:2px 8px}#table .c.sm{width:40px;height:44px;padding:2px 3px;.r{font-size:12px}.han{font-size:20px}}
+    #table{padding:2px 8px}#table .c.sm{width:40px;height:44px;padding:2px 3px;.r{font-size:12px}}
   }
   /* chọn lá bài giữa bàn: tạm ẩn hàng đối thủ cho đủ chỗ */
   &.peek #foes{display:none}

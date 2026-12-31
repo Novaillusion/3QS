@@ -240,7 +240,7 @@ function lobby(m) {
 // ---------- vẽ bàn ----------
 const cardHTML = (c, cls = '', attr = '', tag = 'div') => {
   const K = info(c);
-  return `<${tag} class="c ${c.el ? 'el-' + c.el : ''} ${isRed(c.s) ? 'red' : ''} ${K.t === 'basic' ? 'tb' : isEquip(c.k) ? 'te' : 'tk'} ${cls}" ${attr} title="${esc(K.n + ': ' + K.d)}"><span class="r">${RANK[c.n]}${SUIT[c.s]}</span><span class="han">${K.c}</span><span class="t">${K.n}</span></${tag}>`;
+  return `<${tag} class="c ${c.el ? 'el-' + c.el : ''} ${isRed(c.s) ? 'red' : ''} ${K.t === 'basic' ? 'tb' : isEquip(c.k) ? 'te' : 'tk'} ${cls}" ${attr} title="${esc(K.n + ': ' + K.d)}"><span class="r">${RANK[c.n]}${SUIT[c.s]}</span>${QSArt(c)}<span class="t">${K.n}</span></${tag}>`;
 };
 const heroName = p => p.hero ? R[p.hero].n : p.name;
 const heroesOf = p => [p.hero, p.hero2].filter(Boolean).map(h => R[h]);
@@ -409,7 +409,8 @@ function heroInfo(p) {
   dialog(`<h2>${fullName(p)}</h2><p class="note">${FACTION[H.f]}, ${Math.max(0, p.hp)}/${p.max} máu, ${p.n} lá trên tay${p.dist ? `, cách bạn ${p.dist}` : ''}. Người chơi: ${esc(p.name)}</p><dl>${heroesOf(p).flatMap(h => h.sk).map(s => `<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}${p.fish ? `<dt>${FISH}</dt><dd>${FISH_TEXT}</dd>` : ''}${items.map(c => `<dt>${KINDS[c.k].n}</dt><dd>${KINDS[c.k].d}</dd>`).join('')}</dl>`);
 }
 function rules() {
-  const list = f => `<dl>${Object.values(KINDS).filter(f).map(k => `<dt>${k.n}</dt><dd>${k.d}</dd>`).join('')}</dl>`;
+  const all = Object.entries(KINDS).flatMap(([k, K]) => [{ k }, ...(k === 'sha' ? [{ k, el: 'f' }, { k, el: 't' }] : [])].map(c => [c, info(c)]));
+  const list = f => `<div class="cards">${all.filter(x => f(x[1])).map(([c, K]) => `<div class="cardinfo">${QSArt(c)}<div><b>${K.n}</b><p>${K.d}</p></div></div>`).join('')}</div>`;
   dialog(`<h2>Luật chơi</h2>
 <h3>Mục tiêu</h3><ul><li><b>Chủ công</b> và <b>Trung thần</b>: hạ hết Phản tặc và Nội gián.</li><li><b>Phản tặc</b>: hạ Chủ công.</li><li><b>Nội gián</b>: hạ hết mọi người, Chủ công sau cùng.</li></ul><p>Chỉ Chủ công lộ vai từ đầu. Hạ được Phản tặc thì rút 3 lá. Chủ công giết nhầm Trung thần thì mất hết bài.</p>
 <h3>Một lượt</h3><p>Phán xét các lá trước mặt, rút 2 lá, ra bài tùy ý (Sát chỉ 1 lần), rồi bỏ bớt cho đến khi số lá trên tay bằng số máu.</p>
@@ -426,7 +427,7 @@ function rules() {
 // ---------- sự kiện ----------
 $('game').addEventListener('click', e => {
   const t = e.target.closest('button,[data-p]'); if (!t || !S || S.t !== 'game') return; const d = t.dataset;
-  if (d.card !== undefined) { const c = findCard(+d.card); if (req() && req().options.length && c && cardSet().has(c.id)) tapCard(c.id); else if (c) dialog(`<h2>${info(c).n}</h2><p>${info(c).d}</p>`); }
+  if (d.card !== undefined) { const c = findCard(+d.card); if (req() && req().options.length && c && cardSet().has(c.id)) tapCard(c.id); else if (c) dialog(`<div class="cardinfo">${QSArt(c)}<div><h2>${info(c).n}</h2><p>${info(c).d}</p></div></div>`); }
   else if (d.info !== undefined) { if (!land || !tapTarget(+d.info)) heroInfo(S.v.players[+d.info]); }
   else if (d.p !== undefined) { if (!tapTarget(+d.p)) heroInfo(S.v.players[+d.p]); }
   else if (d.skill !== undefined) { sel.skill = sel.skill === d.skill ? '' : d.skill; const c = sel.cards; sel.cards = inMode().some(o => c.length <= o.cmax && c.every(x => o.src.includes(x))) ? c : []; autoTarget(); draw(); }
