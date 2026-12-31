@@ -19,6 +19,39 @@ const black = c => c.s === 's' || c.s === 'c';
 const mod = sk => build(cleanRoster(DEFAULT.map(h => h.id === 'guanyu' ? Object.assign({}, h, { sk }) : h)));
 const withSkill = (sk, script) => { const g = make(['caocao', 'ganning', 'zhangfei'], script); g.H = mod(sk); g.setHero(g.players[0], 'guanyu'); return g; };
 const T = {
+  async 'Bộ bài: đúng số lá mở rộng theo wiki'() {
+    const d = require('../docs/engine.js').buildDeck(), n = f => d.filter(f).length;
+    assert.equal(d.length, 146); assert.equal(n(c => c.el === 'f'), 5); assert.equal(n(c => c.el === 't'), 9); assert(d.every(c => c.el !== 'f' || !black(c)) && d.every(c => c.el !== 't' || black(c)));
+    assert.deepEqual(['sha', 'shan', 'tao', 'wuxie', 'huogong', 'huoshao', 'shuiyan'].map(k => n(c => c.k === k)), [44, 24, 12, 7, 3, 3, 2]);
+  },
+  async 'Hỏa Sát và Lôi Sát: như Sát, gây đúng loại sát thương'() {
+    for (const el of ['f', 't']) {
+      const g = make(['zhangfei', 'ganning'], yes(['shan'])), last = () => g.fx.filter(f => f.t === 'dmg').pop();
+      const c = g.give(0, 'sha', c => c.el === el); assert(g.playOpts(g.players[0]).some(o => o.k === 'sha' && o.src[0] === c.id)); await g.use(0, c, [1]); assert.equal(last().el, el); assert.equal(g.players[1].hp, 3);
+      g.give(1, 'shan'); await g.use(0, g.give(0, 'sha', c => c.el === el), [1]); assert.equal(g.players[1].hp, 3);
+    }
+    const g = make(['guanyu', 'ganning']); const c = g.give(0, 'sha', c => c.el === 'f'); assert.deepEqual(g.conv(g.players[0], 'sha').map(x => x.skill), ['']); // Võ Thánh không làm mất thuộc tính
+  },
+  async 'Hỏa Công: mở bài, bỏ lá cùng chất để đốt'() {
+    let g = make(['zhangfei', 'ganning'], (g, p, r) => r.ctx.t === 'burn' ? { opt: 0, cards: [r.options[0].src[0]] } : null); const p = g.players[1];
+    g.give(1, 'shan', c => c.s === 'd'); const d = g.give(0, 'tao', c => c.s === 'd'); await g.use(0, g.give(0, 'huogong'), [1]); assert.equal(p.hp, 3); assert(!g.players[0].hand.includes(d)); assert.equal(p.hand.length, 1);
+    g.give(0, 'sha', black); await g.use(0, g.give(0, 'huogong'), [1]); assert.equal(p.hp, 3); // không cùng chất
+  },
+  async 'Hỏa Thiêu Liên Doanh: người kế tiếp và người cùng phe liền kề'() {
+    const g = make(['caocao', 'guanyu', 'zhangfei', 'ganning', 'machao']); await g.use(0, g.give(0, 'huoshao'), []); assert.deepEqual(g.players.map(p => p.max - p.hp), [0, 1, 1, 0, 0]);
+    const h = make(['liubei', 'guanyu', 'ganning', 'zhangfei']); assert.deepEqual(h.burnLine(h.players[0]).map(p => p.i), [1, 3]); // hàng ngũ nối qua chính mình
+  },
+  async 'Thủy Yêm Thất Quân: bỏ hết trang bị hoặc nhận sát thương lôi'() {
+    let ans = 'y'; const g = make(['zhangfei', 'ganning'], (g, p, r) => r.ctx.t === 'flood' ? { btn: ans } : null), p = g.players[1], opt = () => g.playOpts(g.players[0]).some(o => o.k === 'shuiyan');
+    const c = g.give(0, 'shuiyan'); assert(!opt()); g.wear(1, 'liannu'); g.wear(1, 'bagua'); assert(opt()); await g.use(0, c, [1]); assert.equal(g.eqs(p).length, 0); assert.equal(p.hp, 4);
+    ans = 'n'; g.wear(1, 'renwang'); await g.use(0, g.give(0, 'shuiyan'), [1]); assert.equal(g.eqs(p).length, 1); assert.equal(p.hp, 3); assert.equal(g.fx.filter(f => f.t === 'dmg').pop().el, 't');
+  },
+  async 'Sát thương hỏa và lôi được ghi đúng loại'() {
+    let g = withSkill([{ n: 'Lửa', t: 'trig', when: 'hurt', act: 'fire', v: 1 }]); const last = () => g.fx.filter(f => f.t === 'dmg').pop();
+    await g.damage(g.players[1], g.players[0], 1, null); assert.equal(last().el, 'f'); assert.equal(last().p, 1); assert.equal(g.players[1].hp, 3);
+    g = make(['zhangfei', 'ganning']); const p = g.players[0]; p.judge.push({ c: g.take(c => c.k === 'shandian'), k: 'shandian' }); g.next(c => c.s === 's' && c.n === 5);
+    await g.takeTurn(p); assert.equal(p.hp, 1); assert.equal(last().el, 't');
+  },
   async 'Huyết Chiến: còn 3 người thì Đào chỉ như Sát hoặc Thiểm'() {
     const g = make(['caocao', 'ganning', 'zhangfei', 'huatuo', 'daqiao'], yes(['shan', 'tao'])), [a, b, , d, e] = g.players; const c = g.give(0, 'tao', c => c.s === 'h'); a.hp = 2;
     assert(!g.blood); assert(g.playOpts(a).some(o => o.k === 'tao'));
@@ -54,8 +87,8 @@ const T = {
   },
   async 'Cạn bài: xào chồng bỏ, cạn cả hai thì thêm bộ mới'() {
     const g = make(['caocao', 'ganning']), p = g.players[0];
-    g.discard = g.deck; g.deck = []; assert.equal(g.top(2).length, 2); assert.equal(g.cards.length, 108);
-    p.hand.push(...g.deck); g.deck = []; assert.equal(g.top(3).length, 3); assert.equal(g.cards.length, 216); assert(g.cards.every((c, i) => c.id === i));
+    g.discard = g.deck; g.deck = []; assert.equal(g.top(2).length, 2); assert.equal(g.cards.length, 146);
+    p.hand.push(...g.deck); g.deck = []; assert.equal(g.top(3).length, 3); assert.equal(g.cards.length, 292); assert(g.cards.every((c, i) => c.id === i));
   },
   async 'Song tướng: 4+4 = 4 máu, 3+3 = 3 máu, 4+3 = 3 máu và Âm Dương Ngư'() {
     const g = make(['caocao', 'caocao']), p = g.players[1], hp = (a, b) => { g.setHero(p, a, b); return [p.max, p.fish]; };

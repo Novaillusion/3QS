@@ -78,12 +78,12 @@ diaochan|Điêu Thuyền|蟬|qun|f|3|lijian biyue`.trim().split('\n').map(l => {
 
 // ---------- khối dựng kỹ năng tự tạo ----------
 const FROM = { r: 'lá đỏ', b: 'lá đen', s: 'lá ♠', h: 'lá ♥', c: 'lá ♣', d: 'lá ♦', sha: 'lá Sát', shan: 'lá Thiểm' };
-const TO = { sha: 'Sát', shan: 'Thiểm', tao: 'Đào', wuxie: 'Vô Giải Khả Kích', guohe: 'Quá Hà Sách Kiều', shunshou: 'Thuận Thủ Khiên Dương', duel: 'Quyết Đấu', lebu: 'Lạc Bất Tư Thục', nanman: 'Nam Man Nhập Xâm', wanjian: 'Vạn Tiễn Tề Phát' };
+const TO = { sha: 'Sát', shan: 'Thiểm', tao: 'Đào', wuxie: 'Vô Giải Khả Kích', guohe: 'Quá Hà Sách Kiều', shunshou: 'Thuận Thủ Khiên Dương', duel: 'Quyết Đấu', lebu: 'Lạc Bất Tư Thục', nanman: 'Nam Man Nhập Xâm', wanjian: 'Vạn Tiễn Tề Phát', huogong: 'Hỏa Công', huoshao: 'Hỏa Thiêu Liên Doanh', shuiyan: 'Thủy Yêm Thất Quân' };
 const STAT = { draw: 'Giai đoạn rút bài được rút thêm # lá.', hand: 'Được giữ thêm # lá ở giai đoạn bỏ bài.', sha: 'Mỗi lượt được dùng Sát thêm # lần.', range: 'Tầm đánh tăng thêm #.', near: 'Tính khoảng cách đến người khác gần hơn #.', far: 'Người khác tính khoảng cách đến bạn xa hơn #.', dmg: 'Sát của bạn gây thêm # sát thương.' };
 const WHEN = { start: 'Đầu lượt', end: 'Cuối lượt', hurt: 'Mỗi khi bị người khác gây sát thương', hit: 'Mỗi khi gây sát thương cho người khác', kill: 'Khi hạ gục một người' };
-const ACT = { draw: 'rút # lá', heal: 'hồi # máu', steal: 'có thể lấy # lá của người đó', discard: 'có thể bỏ # lá của người đó', dmg: 'có thể gây # sát thương cho người đó' };
+const ACT = { draw: 'rút # lá', heal: 'hồi # máu', steal: 'có thể lấy # lá của người đó', discard: 'có thể bỏ # lá của người đó', dmg: 'có thể gây # sát thương cho người đó', fire: 'có thể gây # sát thương hỏa cho người đó', thunder: 'có thể gây # sát thương lôi cho người đó' };
 /** Tác dụng nào đi được với thời điểm nào. */
-const ALLOW = { start: ['draw', 'heal'], end: ['draw', 'heal'], kill: ['draw', 'heal'], hit: ['draw', 'heal', 'steal', 'discard'], hurt: ['draw', 'heal', 'steal', 'discard', 'dmg'] };
+const ALLOW = { start: ['draw', 'heal'], end: ['draw', 'heal'], kill: ['draw', 'heal'], hit: ['draw', 'heal', 'steal', 'discard'], hurt: ['draw', 'heal', 'steal', 'discard', 'dmg', 'fire', 'thunder'] };
 function customText(s) {
   if (s.t === 'conv') return `Dùng ${FROM[s.from]} bất kỳ làm ${TO[s.to]}.`;
   if (s.t === 'stat') return STAT[s.stat].replace('#', s.v);

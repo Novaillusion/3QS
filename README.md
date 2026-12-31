@@ -52,9 +52,15 @@ Bàn chơi luôn nằm ngang. Cầm dọc thì cả bàn tự xoay 90°, chỉ c
 
 Ván bắt đầu từ 4 người trở lên: khi chỉ còn 3 người sống, lá Đào chỉ được đánh như Sát hoặc Thiểm đến hết ván. Các kỹ năng biến bài giữ nguyên, ví dụ Cấp Cứu vẫn dùng lá đỏ bất kỳ làm Đào, kể cả chính lá Đào. Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.
 
+## Bộ bài
+
+146 lá: bộ tiêu chuẩn 108 lá, thêm Hỏa Sát (5), Lôi Sát (9), Hỏa Công (3), Thiểm (9), Đào (4), Vô Giải Khả Kích (3) theo bộ Quân Tranh, và Hỏa Thiêu Liên Doanh (3), Thủy Yêm Thất Quân (2) theo Quốc Chiến. Chất, số và chức năng đối chiếu với [Wikia Tam Quốc Sát](https://tam-quoc-sat.fandom.com/vi/wiki/Danh_s%C3%A1ch_b%C3%A0i_%C4%91%C3%A1nh_Qu%C3%A2n_Tranh).
+
+Hỏa Thiêu Liên Doanh vốn dùng "đội hình" của Quốc Chiến. Ở đây đội hình là những người có tướng cùng phe (Ngụy, Thục, Ngô, Quần) ngồi liền nhau.
+
 ## Khác với luật giấy
 
-- Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ 108 lá mới, ván không bao giờ hòa. Cuối lượt mỗi người giữ tối đa 40 lá.
+- Hết chồng rút thì xào lại chồng bỏ. Nếu cả hai đều cạn thì thêm một bộ bài mới, ván không bao giờ hòa. Cuối lượt mỗi người giữ tối đa 40 lá.
 - Các kỹ năng gần như luôn có lợi tự kích hoạt: Gian Hùng, Thiên Đố, Lạc Thần, Thiết Kỵ, Tập Trí, Anh Tư, Khắc Kỷ, Liên Doanh, Kiêu Cơ, Bế Nguyệt.
 - Chủ công được cộng 1 máu khi có từ 5 người.
 - Vô Giải Khả Kích chỉ hỏi người đang có lá này, theo thứ tự lượt.
@@ -67,6 +73,7 @@ Ván bắt đầu từ 4 người trở lên: khi chỉ còn 3 người sống, 
 | `docs/engine.js` | Bài và toàn bộ luật |
 | `docs/heroes.js` | Tướng, kỹ năng và các khối tạo kỹ năng |
 | `docs/book.js` | Bách khoa tướng |
+| `docs/fx.js` | Hiệu ứng lửa và sét |
 | `docs/ai.js` | Cách máy ra quyết định |
 | `docs/room.js` | Phòng, ghế, trò chuyện |
 | `docs/client.js`, `style.css`, `index.html` | Giao diện và kết nối |

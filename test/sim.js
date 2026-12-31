@@ -38,7 +38,7 @@ function chaos(rng) {
 }
 (async () => {
   const deck = buildDeck(), n = +process.argv[2] || 3000;
-  if (deck.length !== 108 || Object.keys(HEROES).length !== 25) throw new Error('Thiếu bài hoặc tướng');
+  if (deck.length !== 146 || Object.keys(HEROES).length !== 25) throw new Error('Thiếu bài hoặc tướng');
   for (const mix of [false, true]) for (const dual of [false, true]) for (const mode of ['ai', 'wild']) {
     const win = { lord: 0, rebel: 0, spy: 0, none: 0 }, five = { lord: 0, rebel: 0, spy: 0, none: 0 }; let turns = 0;
     for (let s = 0; s < n; s++) {

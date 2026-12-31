@@ -4,7 +4,7 @@
 const QS = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.QS;
 const { isRed, isEquip, HARMFUL, KINDS } = QS;
 
-const VAL = { tao: 10, wuxie: 7, wuzhong: 8, shan: 6, sha: 5, shunshou: 6, guohe: 5, lebu: 6, duel: 4, nanman: 4, wanjian: 4, taoyuan: 3, wugu: 3, jiedao: 2, shandian: 1, liannu: 4, bagua: 5, renwang: 5 };
+const VAL = { tao: 10, wuxie: 7, wuzhong: 8, shan: 6, sha: 5, shunshou: 6, guohe: 5, lebu: 6, duel: 4, nanman: 4, wanjian: 4, taoyuan: 3, wugu: 3, jiedao: 2, shandian: 1, huogong: 3, huoshao: 5, shuiyan: 4, liannu: 4, bagua: 5, renwang: 5 };
 const val = c => VAL[c.k] || 3;
 
 /** Mức thiện cảm của p với q: dương là bạn, âm là địch. */
@@ -53,6 +53,9 @@ function ai(g, p, req) {
       }
       return { picks: [...req.picks.map(v => [s(v), v.v]).sort((a, b) => b[0] - a[0]).slice(0, req.pmin).map(v => v[1])] };
     }
+    case 'reveal': return { opt: 0, cards: cheap(opts[0].src, 1) };
+    case 'burn': return A(x.who) < 0 && cost(cheap(opts[0].src, 1)[0]) < (x.who.hp <= 1 ? 9 : 6.5) ? { opt: 0, cards: cheap(opts[0].src, 1) } : no;
+    case 'flood': { const e = g.eqs(p); return yes(g.has(p, 'xiaoji') || p.hp <= 2 || (e.length === 1 && KINDS[e[0].k].t !== 'a')); }
     case 'fish': return yes(x.over >= 2 || p.hand.some(c => c.k === 'tao'));
     case 'play': return playPhase(g, p, req, A, cost, cheap);
     case 'resp': {
@@ -65,10 +68,10 @@ function ai(g, p, req) {
     case 'save': return x.who === p || (A(x.who) > 1 && (p.role !== 'spy' || g.living().length > 2)) ? cheapest() : no;
     case 'null': {
       const a = A(x.who), gain = x.good ? a : -a; // >0: hiệu ứng có lợi cho phe mình
-      const big = ['duel', 'lebu', 'nanman', 'wanjian', 'shunshou', 'guohe', 'jiedao', 'shandian', 'wuxie', 'wuzhong'].includes(x.k);
+      const big = ['duel', 'lebu', 'nanman', 'wanjian', 'shunshou', 'guohe', 'jiedao', 'shandian', 'wuxie', 'wuzhong', 'huogong', 'huoshao', 'shuiyan'].includes(x.k);
       if (gain >= 0 || !big) return no;
       if (x.who === p) return give(opts[0]);
-      if (['guohe', 'shunshou', 'jiedao'].includes(x.k)) return no;
+      if (['guohe', 'shunshou', 'jiedao', 'shuiyan'].includes(x.k)) return no;
       return Math.abs(a) >= 3 && (x.k !== 'nanman' && x.k !== 'wanjian' || x.who.hp <= 1) ? give(opts[0]) : no;
     }
     case 'discard': { const o = opts[0]; return { opt: 0, cards: cheap(o.src, o.cmin) }; }
@@ -178,6 +181,9 @@ function playPhase(g, p, req, A, cost, cheap) {
         if (f && spend < 6) add((o.k === 'shunshou' ? 9 : 8) - spend * 0.6, i, o.src, f); return;
       }
       case 'lebu': { const f = t1(foe(o.tg, q => q.hand.length - A(q))); if (f && spend < 6.5) add(7.5 - spend * 0.4, i, o.src, f); return; }
+      case 'huogong': { const f = t1(foe(o.tg, q => weak(q))); if (f && new Set(p.hand.filter(h => h !== c).map(h => h.s)).size >= 2) add(4.2, i, o.src, f); return; }
+      case 'shuiyan': { const f = t1(foe(o.tg, q => weak(q) + g.eqs(q).length)); if (f) add(5.8, i, o.src, f); return; }
+      case 'huoshao': { const l = g.lord(), hit = g.burnLine(p); if (A(l) > 0 && l.hp <= 1 && hit.includes(l)) return; const s = hit.reduce((a, q) => a - Math.max(-3, Math.min(3, A(q))) * (q.hp <= 1 ? 2 : 1), 0); add(s > 0 ? 6.2 : 0, i, o.src); return; }
       case 'jiedao': { const f = t1(foe(o.tg, () => 1)); if (f && g.shaTargets(P(f[0])).some(v => A(P(v)) < 0)) add(5.5, i, o.src, f); return; }
       case 'shandian': add(g.others(p).filter(q => A(q) < 0).length > g.living().length / 2 ? 1 : 0, i, o.src); return;
     }

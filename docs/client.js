@@ -3,7 +3,7 @@
 //  - GitHub Pages: phòng nằm trong trình duyệt của chủ phòng, khách nối thẳng tới bằng WebRTC (PeerJS)
 //  - chạy server.js: phòng nằm trên máy chủ, nối bằng WebSocket
 {
-const { KINDS, ROLE, ROLESET, BLOOD, BLOOD_TEXT, FISH, FISH_TEXT, SUIT, RANK, isRed, isEquip } = QS;
+const { KINDS, info, ROLE, ROLESET, BLOOD, BLOOD_TEXT, FISH, FISH_TEXT, SUIT, RANK, isRed, isEquip } = QS;
 const { FACTION } = QSH;
 let R = QSBook.heroes(), sent = false, inBook = false; // R: bảng tướng của ván hoặc phòng đang mở
 const useRoster = H => { R = H; QSBook.paint(R); cache.clear(); };
@@ -239,8 +239,8 @@ function lobby(m) {
 
 // ---------- vẽ bàn ----------
 const cardHTML = (c, cls = '', attr = '', tag = 'div') => {
-  const K = KINDS[c.k];
-  return `<${tag} class="c ${isRed(c.s) ? 'red' : ''} ${K.t === 'basic' ? 'tb' : isEquip(c.k) ? 'te' : 'tk'} ${cls}" ${attr} title="${esc(K.n + ': ' + K.d)}"><span class="r">${RANK[c.n]}${SUIT[c.s]}</span><span class="han">${K.c}</span><span class="t">${K.n}</span></${tag}>`;
+  const K = info(c);
+  return `<${tag} class="c ${c.el ? 'el-' + c.el : ''} ${isRed(c.s) ? 'red' : ''} ${K.t === 'basic' ? 'tb' : isEquip(c.k) ? 'te' : 'tk'} ${cls}" ${attr} title="${esc(K.n + ': ' + K.d)}"><span class="r">${RANK[c.n]}${SUIT[c.s]}</span><span class="han">${K.c}</span><span class="t">${K.n}</span></${tag}>`;
 };
 const heroName = p => p.hero ? R[p.hero].n : p.name;
 const heroesOf = p => [p.hero, p.hero2].filter(Boolean).map(h => R[h]);
@@ -311,7 +311,7 @@ function askHTML(v) {
   }
   const o = option(), skills = [...new Set(r.options.map(x => x.skill).filter(Boolean))];
   let help = '';
-  if (sel.cards.length === 1 && !sel.skill) { const c = findCard(sel.cards[0]); help = KINDS[c.k].n + ': ' + KINDS[c.k].d; }
+  if (sel.cards.length === 1 && !sel.skill) { const c = findCard(sel.cards[0]); help = info(c).n + ': ' + info(c).d; }
   else if (sel.skill) { const s = skillText(sel.skill); help = s ? `${sel.skill}: ${s}` : ''; }
   const any = o || inMode()[0];
   if (any && any.hint) help = any.hint;
@@ -348,7 +348,7 @@ function tableHTML(v) {
   if (r && r.picks) return `<div class="picks">${r.picks.map(x => x.hero ? heroHTML(x.hero, `data-k="k${x.v}" ${r.pmax > 1 ? `data-hero="${x.v}" aria-pressed="${order.includes(x.v)}" ${mates(x.v) ? '' : 'disabled'} ${order.length && R[order[0]].f !== R[x.v].f ? 'data-off' : ''}` : `data-pick="${x.v}"`}`, order.includes(x.v) ? ['Chủ tướng', 'Phó tướng'][order.indexOf(x.v)] : '') : `<button data-k="k${x.v}" data-pick="${x.v}">${x.card ? cardHTML(x.card) : `<div class="c back">Bài úp</div>`}<span>${esc(x.label)}</span></button>`).join('')}</div>`;
   if (r && r.order) return `<div class="picks">${r.show.map(c => `<button data-k="o${c.id}" data-order="${c.id}" aria-pressed="${order.includes(c.id)}">${cardHTML(c, '', '').replace('</div>', `${order.includes(c.id) ? `<span class="num">${order.indexOf(c.id) + 1}</span>` : ''}</div>`)}</button>`).join('')}</div>`;
   const last = v.logs.length ? v.logs[v.logs.length - 1].text : '';
-  return v.recent.slice(-8).map(x => `<div class="pl">${cardHTML(x.c, 'sm')}<span>${x.by >= 0 ? `<b>${esc(heroName(v.players[x.by]))}</b> ` : ''}${x.label === KINDS[x.c.k].n ? '' : esc(x.label)}</span></div>`).join('') + `<p class="last">${esc(last)}</p>`;
+  return v.recent.slice(-8).map(x => `<div class="pl">${cardHTML(x.c, 'sm')}<span>${x.by >= 0 ? `<b>${esc(heroName(v.players[x.by]))}</b> ` : ''}${x.label === info(x.c).n ? '' : esc(x.label)}</span></div>`).join('') + `<p class="last">${esc(last)}</p>`;
 }
 
 function draw() {
@@ -366,12 +366,25 @@ function draw() {
   put($('table'), tableHTML(v)); put($('ask'), askHTML(v));
   const log = $('log'), end = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
   if (put(log, v.logs.map(l => `<p class="${l.cls}">${esc(l.text)}</p>`).join('') + S.chat.slice(-15).map(c => `<p class="say"><b>${esc(c.n)}</b>: ${esc(c.text)}</p>`).join('')) && end) log.scrollTop = log.scrollHeight;
-  tick();
+  tick(); shake();
 }
 function tick() { for (const i of document.querySelectorAll('[data-t]')) { const d = deadlines[i.dataset.t]; if (d) i.style.width = Math.max(0, Math.min(100, (d.end - Date.now()) / d.sec / 10)) + '%'; } }
 setInterval(tick, 250);
 
 // ---------- hiệu ứng ----------
+/** Khung của phần tử e theo toạ độ bàn chơi, kể cả khi bàn đang xoay 90°. */
+function area(e) { const o = $('game').getBoundingClientRect(), r = e.getBoundingClientRect(); return rot ? { x: r.top - o.top, y: o.right - r.right, w: r.height, h: r.width } : { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; }
+/** Khung người chơi rung nhẹ một cái khi mất máu. Bàn có thể vẽ lại giữa chừng nên khung mới được rung tiếp từ chỗ đang dở. */
+const shaking = new Map(), SHAKE = 380;
+function shake() {
+  if (QSFx.calm.matches) return shaking.clear();
+  for (const [i, t] of shaking) {
+    const past = performance.now() - t, e = document.querySelector(`#game [data-p="${i}"]`);
+    if (past >= SHAKE) { shaking.delete(i); continue; }
+    if (!e || e.shook === t) continue;
+    e.shook = t; e.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: SHAKE, easing: 'ease-out' }).currentTime = past;
+  }
+}
 function effects(v) {
   const box = $('game').getBoundingClientRect(), el = i => document.querySelector(`#game [data-p="${i}"]`);
   const mid = i => { const e = el(i); if (!e) return null; const r = e.querySelector('.face').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return rot ? [y - box.top, box.right - x] : [x - box.left, y - box.top]; };
@@ -381,7 +394,10 @@ function effects(v) {
     if (f.t === 'use') for (const t of f.tg) { const b = mid(t); if (!b || t === f.p) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); $('fx').append(l); setTimeout(() => l.remove(), 1000); }
     else if (f.t === 'dmg' || f.t === 'heal') {
       const d = document.createElement('div'); d.className = 'pop' + (f.t === 'heal' ? ' up' : ''); d.textContent = (f.t === 'heal' ? '+' : '−') + f.n; d.style.left = a[0] + 'px'; d.style.top = a[1] - 24 + 'px'; $('game').append(d); setTimeout(() => d.remove(), 1100);
-      if (f.t === 'dmg') { const e = el(f.p); e.classList.add('hurt'); setTimeout(() => e.classList.remove('hurt'), 400); }
+      if (f.t === 'dmg') {
+        if (f.el === 'f' || f.el === 't') { d.classList.add(f.el === 'f' ? 'hot' : 'zap'); const b = area(el(f.p)); if (b.w) QSFx[f.el === 'f' ? 'fire' : 'thunder']($('game'), b); }
+        shaking.set(f.p, performance.now()); shake();
+      }
     }
   }
 }
@@ -402,6 +418,7 @@ function rules() {
 <p>Số tròn ở góc mỗi người là thứ tự đánh, bắt đầu từ Chủ công.</p>
 <h3>Khoảng cách</h3><p>Hai người ngồi cạnh nhau cách nhau 1. Không có vũ khí thì chỉ Sát được người ở khoảng cách 1; vũ khí tăng tầm đánh. Người tử trận không còn được tính.</p>
 <h3>Thao tác</h3><p>Chạm lá bài, chạm mục tiêu có viền vàng, rồi bấm nút vàng. Kỹ năng là các nút cạnh đó. Chạm tên tướng để xem kỹ năng của họ.</p>
+<h3>Sát thương hỏa và lôi</h3><p>Hỏa Sát và Lôi Sát dùng như Sát, tính chung giới hạn 1 lần mỗi lượt. Hỏa Công, Hỏa Thiêu Liên Doanh gây sát thương hỏa; Thiểm Điện, Thủy Yêm Thất Quân gây sát thương lôi. Người nhận sát thương hỏa bị lửa cháy quanh khung, sát thương lôi thì bị sét đánh.</p>
 <details><summary>Bài cơ bản và cẩm nang</summary>${list(k => ['basic', 'trick', 'delay'].includes(k.t))}</details><details><summary>Trang bị</summary>${list(k => ['w', 'a', 'p', 'm'].includes(k.t))}</details>
 <details><summary>Tướng trong bộ đang dùng</summary><dl>${Object.values(R).filter(H => !H.off).map(H => `<dt>${H.n} (${FACTION[H.f]}, ${H.hp} máu)</dt><dd>${H.sk.map(s => `<b>${s[0]}</b>: ${s[1]}`).join('<br>')}</dd>`).join('')}</dl></details>`);
 }
@@ -409,7 +426,7 @@ function rules() {
 // ---------- sự kiện ----------
 $('game').addEventListener('click', e => {
   const t = e.target.closest('button,[data-p]'); if (!t || !S || S.t !== 'game') return; const d = t.dataset;
-  if (d.card !== undefined) { const c = findCard(+d.card); if (req() && req().options.length && c && cardSet().has(c.id)) tapCard(c.id); else if (c) dialog(`<h2>${KINDS[c.k].n}</h2><p>${KINDS[c.k].d}</p>`); }
+  if (d.card !== undefined) { const c = findCard(+d.card); if (req() && req().options.length && c && cardSet().has(c.id)) tapCard(c.id); else if (c) dialog(`<h2>${info(c).n}</h2><p>${info(c).d}</p>`); }
   else if (d.info !== undefined) { if (!land || !tapTarget(+d.info)) heroInfo(S.v.players[+d.info]); }
   else if (d.p !== undefined) { if (!tapTarget(+d.p)) heroInfo(S.v.players[+d.p]); }
   else if (d.skill !== undefined) { sel.skill = sel.skill === d.skill ? '' : d.skill; const c = sel.cards; sel.cards = inMode().some(o => c.length <= o.cmax && c.every(x => o.src.includes(x))) ? c : []; autoTarget(); draw(); }
