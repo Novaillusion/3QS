@@ -37,18 +37,18 @@ function chaos(rng) {
   return Q.build(Q.cleanRoster(Array.from({ length: 30 }, (_, i) => ({ id: 'h' + i, n: 'Tướng ' + i, f: r(K(Q.FACTION)), g: r(['m', 'f']), hp: 2 + Math.floor(rng() * 4), sk: Array.from({ length: 1 + Math.floor(rng() * 5) }, (_, j) => rng() < .5 ? r(K(Q.SKILLS)) : custom(j)) }))));
 }
 (async () => {
-  const deck = buildDeck(), n = +process.argv[2] || 3000;
+  const deck = buildDeck(), n = +process.argv[2] || 1500;
   if (deck.length !== 146 || Object.keys(HEROES).length !== 25) throw new Error('Thiếu bài hoặc tướng');
-  for (const mix of [false, true]) for (const dual of [false, true]) for (const mode of ['ai', 'wild']) {
+  for (const mix of [false, true]) for (const [dual, hidden] of [[false, false], [true, false], [false, true], [true, true]]) for (const mode of ['ai', 'wild']) {
     const win = { lord: 0, rebel: 0, spy: 0, none: 0 }, five = { lord: 0, rebel: 0, spy: 0, none: 0 }; let turns = 0;
     for (let s = 0; s < n; s++) {
       const size = 2 + s % 7, heroes = mix ? chaos(rngFrom(s + 7e5)) : HEROES;
       if (Q.problem(heroes, size, dual ? 2 : 1)) continue;
-      const g = new Game({ dual, heroes, players: Array.from({ length: size }, (_, i) => ({ name: 'M' + i, bot: true })), ai: mode === 'ai' ? ai : wild, delay: 0, strict: true, rng: rngFrom(s + 1), maxTurns: 600 });
+      const g = new Game({ dual, hidden, heroes, players: Array.from({ length: size }, (_, i) => ({ name: 'M' + i, bot: true })), ai: mode === 'ai' ? ai : wild, delay: 0, strict: true, rng: rngFrom(s + 1), maxTurns: 600 });
       const turn = g.takeTurn.bind(g); g.takeTurn = async p => { await turn(p); g.flush(); verify(g); };
       let r; try { r = await g.run(); verify(g); } catch (e) { console.log(`LỖI ${mode} hạt ${s + 1}:`, e.stack, g.logs.slice(-8).map(l => l.text)); process.exit(1); }
       win[r ? r.side : 'none']++; if (size >= 5) five[r ? r.side : 'none']++; turns += g.turnNo;
     }
-    console.log(mix ? 'tướng trộn' : 'tướng gốc', dual ? '2 tướng' : '1 tướng', mode, n, 'ván | tất cả', win, '| 5–8 người', five, '| TB', (turns / n).toFixed(1), 'lượt');
+    console.log(mix ? 'tướng trộn' : 'tướng gốc', dual ? '2 tướng' : '1 tướng', hidden ? 'úp' : 'lật', mode, n, 'ván | tất cả', win, '| 5–8 người', five, '| TB', (turns / n).toFixed(1), 'lượt');
   }
 })();

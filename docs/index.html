@@ -25,7 +25,7 @@
     <p id="previewNote" class="note" hidden>Đây là bản xem thử, chỉ chơi với máy. Chơi với bạn bè ở trang GitHub.</p>
     <section id="soloBox">
       <label for="size">Chơi với máy</label>
-      <div class="row"><select id="size" aria-label="Số người trong ván"></select><select id="soloHeroes" aria-label="Số tướng mỗi người"><option value="1">1 tướng</option><option value="2">2 tướng</option></select><button id="solo">Bắt đầu</button></div>
+      <div class="row"><select id="size" aria-label="Số người trong ván"></select><select id="soloHeroes" aria-label="Số tướng mỗi người"><option value="1">1 tướng</option><option value="2">2 tướng</option></select><select id="soloHidden" aria-label="Úp tướng"><option value="1">Úp tướng</option><option value="0">Lật sẵn</option></select><button id="solo">Bắt đầu</button></div>
     </section>
     <button id="homeBook">Bách khoa tướng</button>
     <button class="link" id="homeRules">Luật chơi và các lá bài</button>
@@ -48,6 +48,8 @@
     <section id="hostBox">
       <label for="heroes">Số tướng mỗi người</label>
       <select id="heroes"><option value="1">1 tướng</option><option value="2">2 tướng</option></select>
+      <label for="hidden">Tướng đầu ván</label>
+      <select id="hidden"><option value="1">Úp tướng, lật khi cần</option><option value="0">Lật sẵn</option></select>
       <label for="time">Thời gian cho mỗi lần chọn</label>
       <select id="time"><option value="15">15 giây</option><option value="30">30 giây</option><option value="60">60 giây</option><option value="600">Thong thả (10 phút)</option></select>
       <label for="speed">Nghỉ giữa các hành động</label>

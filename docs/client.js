@@ -173,11 +173,11 @@ function goGuest(code) {
 addEventListener('beforeunload', e => { if (link && link.host && S && (S.t === 'lobby' ? S.seats.length > 1 : S.v.phase !== 'over')) e.preventDefault(); });
 
 // Cách 3: chơi với máy
-function goSolo(n, heroes) {
+function goSolo(n, heroes, hidden) {
   if (link) link.close();
   const room = new QSRoom('', { solo: true }); let on = true;
   const recv = m => { if (on) receive(JSON.parse(JSON.stringify(m))); };
-  room.time = 600; room.heroes = heroes; room.speed = store(LS, '3qs-pace') || 'vua';
+  room.time = 600; room.heroes = heroes; room.hidden = hidden; room.speed = store(LS, '3qs-pace') || 'vua';
   const seat = room.join('solo', myName(), recv);
   for (let i = 1; i < n; i++) room.addBot();
   if (QSBook.changed()) room.handle(seat, { t: 'roster', data: QSBook.data() });
@@ -231,10 +231,10 @@ function lobby(m) {
   $('shareNote').textContent = link && link.host ? 'Phòng nằm trên trình duyệt của bạn: giữ tab này mở cho đến hết ván. Nên tạo phòng bằng máy tính.' : !server ? '' : ['localhost', '127.0.0.1'].includes(location.hostname) ? 'Link localhost chỉ mở được trên máy này. Hãy dùng địa chỉ cùng Wi-Fi hoặc địa chỉ công khai, xem README.' : '';
   put($('seats'), m.seats.map((s, i) => `<li><span>${esc(s.name)}</span>${i === m.me ? '<em>bạn</em>' : ''}${s.host ? '<em>chủ phòng</em>' : ''}${m.host && i !== m.me ? `<button data-k="kick${i}" data-kick="${i}">Mời ra</button>` : ''}</li>`).join(''));
   const set = ROLESET[m.seats.length], n = r => set.filter(x => x === r).length;
-  $('roles').textContent = set ? `${m.seats.length} người: ` + Object.keys(ROLE).filter(n).map(r => `${n(r)} ${ROLE[r]}`).join(', ') + `. Mỗi người ${m.heroes} tướng.` : 'Cần ít nhất 2 người. Có thể thêm máy cho đủ bàn.';
+  $('roles').textContent = set ? `${m.seats.length} người: ` + Object.keys(ROLE).filter(n).map(r => `${n(r)} ${ROLE[r]}`).join(', ') + `. Mỗi người ${m.heroes} tướng, ${m.hidden ? 'úp lúc đầu' : 'lật sẵn'}.` : 'Cần ít nhất 2 người. Có thể thêm máy cho đủ bàn.';
   $('hostBox').hidden = !m.host; $('guestNote').hidden = m.host;
   $('start').disabled = m.seats.length < 2 || !!m.problem; $('addbot').disabled = m.seats.length >= 8;
-  $('time').value = m.time; $('heroes').value = m.heroes; $('speed').value = m.speed;
+  $('time').value = m.time; $('heroes').value = m.heroes; $('hidden').value = m.hidden ? '1' : '0'; $('speed').value = m.speed;
 }
 
 // ---------- vẽ bàn ----------
@@ -242,9 +242,12 @@ const cardHTML = (c, cls = '', attr = '', tag = 'div') => {
   const K = info(c);
   return `<${tag} class="c ${c.el ? 'el-' + c.el : ''} ${isRed(c.s) ? 'red' : ''} ${K.t === 'basic' ? 'tb' : isEquip(c.k) ? 'te' : 'tk'} ${cls}" ${attr} title="${esc(K.n + ': ' + K.d)}"><span class="r">${RANK[c.n]}${SUIT[c.s]}</span>${QSArt(c)}<span class="t">${K.n}</span></${tag}>`;
 };
-const heroName = p => p.hero ? R[p.hero].n : p.name;
+/** Các ô tướng: [tướng hoặc null nếu mình không được thấy, đang úp?] */
+const slots = p => !p.hero && !p.hero2 && !p.max ? [] : [[p.hero, p.down[0]], ...(p.two ? [[p.hero2, p.down[1]]] : [])].map(([h, d]) => [h ? R[h] : null, d]);
+/** Tên công khai: tướng đã lật, hoặc tên người chơi nếu còn úp hết. */
+const heroName = p => { const u = slots(p).find(x => !x[1] && x[0]); return u ? u[0].n : p.name; };
 const heroesOf = p => [p.hero, p.hero2].filter(Boolean).map(h => R[h]);
-const fullName = p => p.hero ? heroesOf(p).map(h => h.n).join(' + ') : p.name;
+const fullName = p => heroesOf(p).length ? heroesOf(p).map(h => h.n).join(' + ') : p.name;
 function hpHTML(p) {
   if (!p.max) return '';
   const lv = p.hp <= 1 ? 'r' : p.hp <= p.max / 2 ? 'y' : 'g';
@@ -255,13 +258,13 @@ const eqLine = (c, tag, cls, attr) => `<${tag} class="eq ${cls}" ${attr} title="
 /** Thứ tự đánh, Chủ công là 1; giữ nguyên cả khi có người tử trận. */
 function seatNo(p, v) { const l = v.players.findIndex(q => q.role === 'lord'), n = v.players.length; return l < 0 ? 0 : (p.i - l + n) % n + 1; }
 function playerHTML(p, v, mine) {
-  const o = option(), can = o && o.tg.includes(p.i), on = sel && sel.targets.includes(p.i), H = p.hero && R[p.hero];
+  const o = option(), can = o && o.tg.includes(p.i), on = sel && sel.targets.includes(p.i), Z = slots(p), H = Z.length === 1 && Z[0][0], seen = Z.some(x => x[0]);
   const src = mine && v.req && cardSet();
   const eq = ['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean).map(c => mine ? eqLine(c, 'button', (sel && sel.cards.includes(c.id) ? 'on' : src && src.has(c.id) ? 'can' : ''), `data-k="c${c.id}" data-card="${c.id}"`) : eqLine(c, 'div', '', '')).join('');
   const jd = p.judge.map(j => `<div class="eq jd" title="${esc(KINDS[j.k].d)}"><span class="han">${KINDS[j.k].c}</span><b>${KINDS[j.k].n}</b></div>`).join('');
   return `<div class="p ${v.turn === p.i ? 'turn' : ''} ${p.alive ? '' : 'dead'} ${on ? 'on' : can ? 'can' : ''} ${o && o.tg.length && !can && p.alive && !mine ? 'off' : ''}" data-p="${p.i}" ${can ? `role="button" tabindex="0" data-k="p${p.i}" aria-pressed="${on}"` : ''}>
-<div class="face ${p.hero2 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${p.hero2 ? heroesOf(p).map(h => `<span class="han ${QSBook.art(h).cls}">${QSBook.art(h).ch}</span>`).join('') : `<span class="han">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && H ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}${seatNo(p, v) ? `<span class="no" title="Thứ tự đánh" aria-label="Thứ tự đánh ${seatNo(p, v)}">${seatNo(p, v)}</span>` : ''}
-<div class="info"><div class="act">${p.act ? `<span data-q="${p.act.q}">${esc(p.act.text)}</span>` : ''}</div><button class="nm" data-k="i${p.i}" data-info="${p.i}">${heroesOf(p).length ? heroesOf(p).map(h => h.n).join('<br>') : esc(p.name)}</button><div class="who">${esc(p.name)}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
+<div class="face ${Z.length > 1 ? 'two' : H ? QSBook.art(H).cls : 'none'}">${Z.length > 1 ? Z.map(([h, d]) => `<span class="han ${h ? QSBook.art(h).cls : 'none'} ${h && d ? 'down' : ''}">${h ? QSBook.art(h).ch : '？'}</span>`).join('') : `<span class="han ${H && Z[0][1] ? 'down' : ''}">${H ? QSBook.art(H).ch : '？'}</span>`}${p.alive && !mine && p.max ? `<span class="cnt" title="Số lá trên tay">${p.n} lá</span>` : ''}${p.dist ? `<span class="far" title="Khoảng cách từ bạn">⟷${p.dist}</span>` : ''}</div>${p.role && !mine ? `<span class="role ${p.role}">${slim || land ? { lord: 'Chúa', loyal: 'Trung', rebel: 'Phản', spy: 'Nội' }[p.role] : ROLE[p.role]}</span>` : ''}${seatNo(p, v) ? `<span class="no" title="Thứ tự đánh" aria-label="Thứ tự đánh ${seatNo(p, v)}">${seatNo(p, v)}</span>` : ''}
+<div class="info"><div class="act">${p.act ? `<span data-q="${p.act.q}">${esc(p.act.text)}</span>` : ''}</div><button class="nm" data-k="i${p.i}" data-info="${p.i}">${seen ? Z.map(([h, d]) => h ? (d ? `<span class="dn">${h.n} (úp)</span>` : h.n) : '？').join('<br>') : esc(p.name)}</button><div class="who">${seen || !Z.length ? esc(p.name) : 'Đang úp tướng'}${p.auto ? ' (máy chơi hộ)' : ''}</div>${mine && p.role ? `<div class="my">Vai: ${ROLE[p.role]}</div>` : ''}${hpHTML(p)}<div class="eqs">${eq}${jd}${p.fish ? `<div class="eq" title="${FISH}: ${FISH_TEXT}"><span class="han">☯</span><b>${FISH}</b></div>` : ''}</div></div>
 ${v.wait.some(w => w.p === p.i) && !mine ? `<div class="tm"><i data-t="${p.i}"></i></div>` : ''}</div>`;
 }
 
@@ -312,7 +315,7 @@ function askHTML(v) {
   const o = option(), skills = [...new Set(r.options.map(x => x.skill).filter(Boolean))];
   let help = '';
   if (sel.cards.length === 1 && !sel.skill) { const c = findCard(sel.cards[0]); help = info(c).n + ': ' + info(c).d; }
-  else if (sel.skill) { const s = skillText(sel.skill); help = s ? `${sel.skill}: ${s}` : ''; }
+  else if (sel.skill) { const s = skillText(sel.skill); help = s ? `${sel.skill}: ${s}` : ''; const w = slots(v.players[v.me]).find(([h, d]) => d && h && h.sk.some(x => x[0] === sel.skill)); if (w) help += ` Dùng thì ${w[0].n} lật ra.`; }
   const any = o || inMode()[0];
   if (any && any.hint) help = any.hint;
   if (o && o.tmin && !ready()) help = `Chọn ${o.tmin === o.tmax ? o.tmin : `${o.tmin}–${o.tmax}`} mục tiêu. ` + help;
@@ -325,7 +328,7 @@ function askHTML(v) {
   if (r.buttons) b += r.buttons.map(x => SUIT[x.v] === x.label && x.label ? `<button class="suit ${isRed(x.v) ? 'red' : ''}" data-k="b${x.v}" data-btn="${esc(x.v)}">${x.label}</button>` : `<button data-k="b${esc(x.v)}" data-btn="${esc(x.v)}">${esc(x.label)}</button>`).join('');
   if (r.heroes && r.pmax > 1) {
     const hp = order.reduce((s, h) => s + R[h].hp / 2, 0);
-    if (order.length === 2) help = `${Math.floor(hp)} máu${hp % 1 ? ` và dấu ${FISH}` : ''}${v.players[v.me].role === 'lord' && v.players.length >= 5 ? ', Chủ công thêm 1 máu' : ''}. Phe ${FACTION[R[order[0]].f]}.`;
+    if (order.length === 2) help = `${Math.floor(hp)} máu${hp % 1 ? ` và dấu ${FISH}` : ''}. Phe ${FACTION[R[order[0]].f]}.`;
     else help = order.length ? `Chọn thêm 1 tướng phe ${FACTION[R[order[0]].f]}.` : 'Tướng chọn trước là chủ tướng, quyết định giới tính.';
     b += `<button class="go" data-k="heroes" data-heroes ${order.length === 2 ? '' : 'disabled'}>Xác nhận</button>`;
   }
@@ -333,7 +336,7 @@ function askHTML(v) {
   if (r.cancel) b += `<button data-k="cancel" data-cancel>${esc(r.cancel)}</button>`;
   return `<div class="tm"><i data-t="${v.me}"></i></div><div class="q"><b>${esc(r.prompt)}</b><small>${esc(help)}</small></div><div class="acts">${b}</div>`;
 }
-const skillText = s => { if (s === FISH) return FISH_TEXT; if (s === BLOOD) return 'lá Đào được đánh như Sát hoặc Thiểm.'; for (const h of Object.values(R)) for (const x of h.sk) if (x[0] === s) return x[1]; for (const k of Object.values(KINDS)) if (k.n === s) return k.d; return ''; };
+const skillText = s => { if (s.startsWith('Lật ')) return 'lật tướng này ngay bây giờ. Đã lật thì không úp lại được.'; if (s === FISH) return FISH_TEXT; if (s === BLOOD) return 'lá Đào được đánh như Sát hoặc Thiểm.'; for (const h of Object.values(R)) for (const x of h.sk) if (x[0] === s) return x[1]; for (const k of Object.values(KINDS)) if (k.n === s) return k.d; return ''; };
 const findCard = id => { const v = S.v, me = v.players[v.me]; return [...v.hand, ...Object.values(me.eq).filter(Boolean)].find(c => c.id === id); };
 /** Trong các tướng được chia có ai cùng phe để ghép không? */
 const mates = h => req().picks.some(x => x.v !== h && R[x.v].f === R[h].f);
@@ -391,6 +394,7 @@ function effects(v) {
   for (const f of v.fx) {
     if (f.q <= lastFx) continue; lastFx = f.q;
     const a = mid(f.p); if (!a) continue;
+    if (f.t === 'flip' && !matchMedia('(prefers-reduced-motion:reduce)').matches) el(f.p).querySelector('.face').animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
     if (f.t === 'use') for (const t of f.tg) { const b = mid(t); if (!b || t === f.p) continue; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); $('fx').append(l); setTimeout(() => l.remove(), 1000); }
     else if (f.t === 'dmg' || f.t === 'heal') {
       const d = document.createElement('div'); d.className = 'pop' + (f.t === 'heal' ? ' up' : ''); d.textContent = (f.t === 'heal' ? '+' : '−') + f.n; d.style.left = a[0] + 'px'; d.style.top = a[1] - 24 + 'px'; $('game').append(d); setTimeout(() => d.remove(), 1100);
@@ -405,16 +409,17 @@ function effects(v) {
 // ---------- hộp thông tin ----------
 function dialog(html) { $('dlgBody').innerHTML = html; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; }
 function heroInfo(p) {
-  if (!p.hero) return; const H = R[p.hero], items = [...['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean), ...p.judge.map(j => ({ k: j.k }))];
-  dialog(`<h2>${fullName(p)}</h2><p class="note">${FACTION[H.f]}, ${Math.max(0, p.hp)}/${p.max} máu, ${p.n} lá trên tay${p.dist ? `, cách bạn ${p.dist}` : ''}. Người chơi: ${esc(p.name)}</p><dl>${heroesOf(p).flatMap(h => h.sk).map(s => `<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}${p.fish ? `<dt>${FISH}</dt><dd>${FISH_TEXT}</dd>` : ''}${items.map(c => `<dt>${KINDS[c.k].n}</dt><dd>${KINDS[c.k].d}</dd>`).join('')}</dl>`);
+  if (!p.max) return; const Z = slots(p), H = heroesOf(p)[0], items = [...['w', 'a', 'p', 'm'].map(z => p.eq[z]).filter(Boolean), ...p.judge.map(j => ({ k: j.k }))];
+  dialog(`<h2>${Z.some(x => x[0]) ? Z.map(([h, d]) => h ? h.n + (d ? ' (úp)' : '') : '？').join(' + ') : 'Đang úp tướng'}</h2><p class="note">${H ? FACTION[H.f] + ', ' : ''}${Math.max(0, p.hp)}/${p.max} máu, ${p.n} lá trên tay${p.dist ? `, cách bạn ${p.dist}` : ''}. Người chơi: ${esc(p.name)}</p><dl>${heroesOf(p).flatMap(h => h.sk).map(s => `<dt>${s[0]}</dt><dd>${s[1]}</dd>`).join('')}${p.fish ? `<dt>${FISH}</dt><dd>${FISH_TEXT}</dd>` : ''}${items.map(c => `<dt>${KINDS[c.k].n}</dt><dd>${KINDS[c.k].d}</dd>`).join('')}</dl>`);
 }
 function rules() {
   const all = Object.entries(KINDS).flatMap(([k, K]) => [{ k }, ...(k === 'sha' ? [{ k, el: 'f' }, { k, el: 't' }] : [])].map(c => [c, info(c)]));
   const list = f => `<div class="cards">${all.filter(x => f(x[1])).map(([c, K]) => `<div class="cardinfo">${QSArt(c)}<div><b>${K.n}</b><p>${K.d}</p></div></div>`).join('')}</div>`;
   dialog(`<h2>Luật chơi</h2>
-<h3>Mục tiêu</h3><ul><li><b>Chủ công</b> và <b>Trung thần</b>: hạ hết Phản tặc và Nội gián.</li><li><b>Phản tặc</b>: hạ Chủ công.</li><li><b>Nội gián</b>: hạ hết mọi người, Chủ công sau cùng.</li></ul><p>Chỉ Chủ công lộ vai từ đầu. Hạ được Phản tặc thì rút 3 lá. Chủ công giết nhầm Trung thần thì mất hết bài.</p>
+<h3>Mục tiêu</h3><ul><li><b>Chủ công</b> và <b>Trung thần</b>: hạ hết Phản tặc và Nội gián.</li><li><b>Phản tặc</b>: hạ Chủ công.</li><li><b>Nội gián</b>: hạ hết mọi người, Chủ công sau cùng.</li></ul><p>Chỉ Chủ công lộ vai từ đầu, và không được cộng máu hay có kỹ năng riêng. Hạ được Phản tặc thì rút 3 lá. Chủ công giết nhầm Trung thần thì mất hết bài.</p>
 <h3>Một lượt</h3><p>Phán xét các lá trước mặt, rút 2 lá, ra bài tùy ý (Sát chỉ 1 lần), rồi bỏ bớt cho đến khi số lá trên tay bằng số máu.</p>
-<h3>Chơi 2 tướng</h3><p>Hai tướng phải cùng phe. Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Giới tính tính theo chủ tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
+<h3>Chơi 2 tướng</h3><p>Hai tướng phải cùng phe. Chọn chủ tướng trước, phó tướng sau, và dùng kỹ năng của cả hai. Giới tính theo chủ tướng; nếu chủ tướng còn úp thì theo phó tướng. Mỗi tướng góp nửa số máu gốc (1,5 hoặc 2), tổng 3–4 máu. Dư nửa máu thì nhận dấu <b>${FISH}</b>: ${FISH_TEXT.toLowerCase()}</p>
+<h3>Úp tướng</h3><p>Khi bật, mọi người đều úp tướng lúc đầu ván, kể cả Chủ công. Tướng còn úp thì chưa có kỹ năng; úp cả hai thì chưa có phe và giới tính. Lật ở đầu lượt mình, trong lúc ra bài, hoặc ngay khi muốn dùng một kỹ năng, kể cả ngoài lượt. Đã lật thì không úp lại; tử trận thì lộ hết. Dấu ${FISH} chỉ nhận khi đã lật đủ hai tướng.</p>
 <h3>${BLOOD}</h3><p>${BLOOD_TEXT} Đào Viên Kết Nghĩa và các kỹ năng hồi máu vẫn dùng được.</p>
 <p>Số tròn ở góc mỗi người là thứ tự đánh, bắt đầu từ Chủ công.</p>
 <h3>Khoảng cách</h3><p>Hai người ngồi cạnh nhau cách nhau 1. Không có vũ khí thì chỉ Sát được người ở khoảng cách 1; vũ khí tăng tầm đánh. Người tử trận không còn được tính.</p>
@@ -458,6 +463,7 @@ $('gLeave').onclick = () => { if (S && S.v.phase !== 'over' && Date.now() - sure
 $('lobLeave').onclick = () => quit();
 $('gSpeed').onchange = e => { store(LS, '3qs-pace', e.target.value); send({ t: 'speed', v: e.target.value }); };
 $('speed').onchange = e => send({ t: 'speed', v: e.target.value });
+$('hidden').onchange = e => send({ t: 'hidden', v: e.target.value === '1' });
 $('heroes').onchange = e => send({ t: 'heroes', v: +e.target.value });
 $('time').onchange = e => send({ t: 'time', v: +e.target.value });
 const book = o => { inBook = true; QSBook.open(Object.assign({ onClose() { inBook = false; if (!S) { useRoster(QSBook.heroes()); mosaic(); screen('home'); } else { QSBook.paint(R); screen(S.t); if (S.t === 'lobby') lobby(S); } } }, o)); };
@@ -472,7 +478,7 @@ $('chatForm').onsubmit = e => { e.preventDefault(); const x = $('chat').value.tr
 $('chat').onblur = () => setTimeout(layout, 300);
 $('create').onclick = () => goOnline(null);
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (c) goOnline(c); else $('code').focus(); };
-$('solo').onclick = () => goSolo(+$('size').value, +$('soloHeroes').value);
+$('solo').onclick = () => goSolo(+$('size').value, +$('soloHeroes').value, $('soloHidden').value === '1');
 $('name').oninput = e => store(LS, '3qs-name', e.target.value);
 
 // ---------- khởi động ----------

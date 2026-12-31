@@ -4,10 +4,9 @@
 'use strict';
 const FACTION = { wei: 'Ngụy', shu: 'Thục', wu: 'Ngô', qun: 'Quần' };
 
-// mã: [tên, mô tả, 1 nếu là chủ công kỹ]
+// mã: [tên, mô tả]
 const SKILLS = {
   jianxiong: ['Gian Hùng', 'Khi bị sát thương, lấy luôn lá bài đã gây sát thương cho mình.'],
-  hujia: ['Hộ Giá', 'Chủ công kỹ: khi cần Thiểm, có thể nhờ các tướng Ngụy khác đánh hộ.', 1],
   fankui: ['Phản Quỹ', 'Khi bị sát thương, có thể lấy 1 lá của người gây ra.'],
   guicai: ['Quỷ Tài', 'Có thể đánh 1 lá trên tay thay cho bất kỳ lá phán xét nào.'],
   ganglie: ['Cương Liệt', 'Khi bị sát thương, có thể phán xét: không ra ♥ thì người gây ra phải bỏ 2 lá trên tay hoặc mất 1 máu.'],
@@ -18,7 +17,6 @@ const SKILLS = {
   qingguo: ['Khuynh Quốc', 'Dùng lá đen trên tay làm Thiểm.'],
   luoshen: ['Lạc Thần', 'Đầu lượt, liên tục phán xét và nhận các lá đen cho đến khi ra lá đỏ.'],
   rende: ['Nhân Đức', 'Cho người khác bài trên tay tùy ý. Mỗi lượt, khi đã cho từ 2 lá, hồi 1 máu.'],
-  jijiang: ['Kích Tướng', 'Chủ công kỹ: khi cần Sát, có thể nhờ các tướng Thục khác đánh hộ.', 1],
   wusheng: ['Võ Thánh', 'Dùng lá đỏ bất kỳ làm Sát.'],
   paoxiao: ['Bào Hao', 'Dùng Sát không giới hạn số lần trong lượt.'],
   guanxing: ['Quan Tinh', 'Đầu lượt, xem tối đa 5 lá trên cùng rồi xếp lại lên đầu hoặc xuống đáy chồng bài.'],
@@ -29,7 +27,6 @@ const SKILLS = {
   jizhi: ['Tập Trí', 'Mỗi khi dùng cẩm nang tức thời, rút 1 lá.'],
   qicai: ['Kỳ Tài', 'Dùng cẩm nang không bị giới hạn khoảng cách.'],
   zhiheng: ['Chế Hành', 'Mỗi lượt 1 lần, bỏ số lá tùy ý rồi rút bấy nhiêu lá.'],
-  jiuyuan: ['Cứu Viện', 'Chủ công kỹ: được tướng Ngô khác cứu bằng Đào thì hồi thêm 1 máu.', 1],
   qixi: ['Kỳ Tập', 'Dùng lá đen bất kỳ làm Quá Hà Sách Kiều.'],
   keji: ['Khắc Kỷ', 'Nếu không dùng Sát trong giai đoạn ra bài thì bỏ qua giai đoạn bỏ bài.'],
   kurou: ['Khổ Nhục', 'Trong lượt, có thể mất 1 máu để rút 2 lá, không giới hạn số lần.'],
@@ -50,21 +47,21 @@ const SKILLS = {
 
 // id | tên | chữ | phe | giới tính | máu | kỹ năng
 const DEFAULT = `
-caocao|Tào Tháo|操|wei|m|4|jianxiong hujia
+caocao|Tào Tháo|操|wei|m|4|jianxiong
 simayi|Tư Mã Ý|懿|wei|m|3|fankui guicai
 xiahoudun|Hạ Hầu Đôn|惇|wei|m|4|ganglie
 zhangliao|Trương Liêu|遼|wei|m|4|tuxi
 xuchu|Hứa Chử|褚|wei|m|4|luoyi
 guojia|Quách Gia|嘉|wei|m|3|tiandu yiji
 zhenji|Chân Cơ|甄|wei|f|3|qingguo luoshen
-liubei|Lưu Bị|備|shu|m|4|rende jijiang
+liubei|Lưu Bị|備|shu|m|4|rende
 guanyu|Quan Vũ|羽|shu|m|4|wusheng
 zhangfei|Trương Phi|飛|shu|m|4|paoxiao
 zhugeliang|Gia Cát Lượng|亮|shu|m|3|guanxing kongcheng
 zhaoyun|Triệu Vân|雲|shu|m|4|longdan
 machao|Mã Siêu|超|shu|m|4|mashu tieqi
 huangyueying|Hoàng Nguyệt Anh|英|shu|f|3|jizhi qicai
-sunquan|Tôn Quyền|權|wu|m|4|zhiheng jiuyuan
+sunquan|Tôn Quyền|權|wu|m|4|zhiheng
 ganning|Cam Ninh|寧|wu|m|4|qixi
 lvmeng|Lữ Mông|蒙|wu|m|4|keji
 huanggai|Hoàng Cái|蓋|wu|m|4|kurou
@@ -125,12 +122,12 @@ function cleanRoster(list) {
   }
   return out;
 }
-/** Danh sách thô → bảng tra cứu cho bộ luật và giao diện. sk: [tên, mô tả, chủ công kỹ?] */
+/** Danh sách thô → bảng tra cứu cho bộ luật và giao diện. sk: [tên, mô tả] */
 function build(list) {
   const H = {};
   for (const h of list) {
     const sk = h.sk.map(s => typeof s === 'string' ? SKILLS[s] : [s.n, customText(s)]);
-    H[h.id] = Object.assign({}, h, { sk, ids: h.sk.filter(s => typeof s === 'string'), cu: h.sk.filter(s => typeof s !== 'string'), lord: sk.some(s => s[2]) });
+    H[h.id] = Object.assign({}, h, { sk, ids: h.sk.filter(s => typeof s === 'string'), cu: h.sk.filter(s => typeof s !== 'string') });
   }
   return H;
 }

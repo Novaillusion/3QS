@@ -29,7 +29,7 @@ function ai(g, p, req) {
   const cost = id => { // giá trị giữ lại của một lá
     const c = card(id), same = p.hand.filter(h => h.k === c.k).length;
     let v = worth(c) - (same > 1 && c.k !== 'tao' ? 1.5 : 0);
-    if (!p.hand.includes(c)) v += g.has(p, 'xiaoji') ? -5 : 2;
+    if (!p.hand.includes(c)) v += g.can(p, 'xiaoji') ? -5 : 2;
     return v;
   };
   const yes = b => ({ btn: b ? 'y' : 'n' }), no = { cancel: true };
@@ -37,7 +37,7 @@ function ai(g, p, req) {
   const give = o => ({ opt: opts.indexOf(o), cards: cheap(o.src, o.cmin), targets: [] });
   // chọn cách đánh rẻ nhất cho một phản hồi
   const cheapest = () => {
-    const free = opts.find(o => o.act === 'bagua') || opts.find(o => o.act === 'call');
+    const free = opts.find(o => o.act === 'bagua');
     if (free) return give(free);
     return give([...opts].sort((a, b) => cheap(a.src, a.cmin).reduce((s, i) => s + cost(i), 0) - cheap(b.src, b.cmin).reduce((s, i) => s + cost(i), 0))[0]);
   };
@@ -55,11 +55,18 @@ function ai(g, p, req) {
     }
     case 'reveal': return { opt: 0, cards: cheap(opts[0].src, 1) };
     case 'burn': return A(x.who) < 0 && cost(cheap(opts[0].src, 1)[0]) < (x.who.hp <= 1 ? 9 : 6.5) ? { opt: 0, cards: cheap(opts[0].src, 1) } : no;
-    case 'flood': { const e = g.eqs(p); return yes(g.has(p, 'xiaoji') || p.hp <= 2 || (e.length === 1 && KINDS[e[0].k].t !== 'a')); }
+    case 'flood': { const e = g.eqs(p); return yes(g.can(p, 'xiaoji') || p.hp <= 2 || (e.length === 1 && KINDS[e[0].k].t !== 'a')); }
+    // Lật ở đầu lượt: để dành vài lượt đầu, lật sớm hơn nếu có kỹ năng cần lật mới có tác dụng
+    case 'flip': {
+      const need = ['guanxing', 'luoshen', 'tuxi', 'luoyi', 'yingzi', 'mashu', 'paoxiao', 'wushuang', 'qianxun', 'kongcheng', 'qicai'];
+      const good = g.sides(p).filter(([h, d]) => d && (g.H[h].ids.some(s => need.includes(s)) || g.H[h].cu.some(c => c.t !== 'conv'))).map(s => s[2]), turn = Math.ceil(g.turnNo / g.players.length);
+      if (turn >= 4 || p.hp <= 2) return { btn: req.buttons[req.buttons.length - 1].v };
+      return good.length && g.rnd(4) < turn ? { btn: String(good[0]) } : no;
+    }
+    case 'expose': return { btn: 'y' };
     case 'fish': return yes(x.over >= 2 || p.hand.some(c => c.k === 'tao'));
     case 'play': return playPhase(g, p, req, A, cost, cheap);
     case 'resp': {
-      if (x.ally) return A(x.ally) > 1 && p.hand.length > 1 ? cheapest() : no;
       if (x.chase) return A(x.chase) < 0 ? cheapest() : no;
       if (x.duel && A(x.src) > 1 && p.hp > 1) return no;
       if (x.need > 1 && opts.length < x.need) return no;
@@ -135,7 +142,6 @@ function playPhase(g, p, req, A, cost, cheap) {
   req.options.forEach((o, i) => {
     const c = o.src.length === 1 ? card(o.src[0]) : null, spend = o.skill && c ? cost(c.id) : 0;
     if (o.act) switch (o.act) {
-      case 'jijiang': { const f = foe(o.tg, weak); if (f) add(5, i, [], [f[1]]); return; }
       case 'rende': {
         const f = o.tg.filter(t => A(P(t)) > 1); if (!f.length) return;
         const spare = p.hand.length - p.hp, need = p.hp < p.max && (p.f.rende || 0) < 2 ? 2 - (p.f.rende || 0) : 0, n = Math.max(spare, Math.min(need, p.hand.length));
@@ -158,7 +164,7 @@ function playPhase(g, p, req, A, cost, cheap) {
     const t1 = f => f && f[1] !== undefined ? [f[1]] : null;
     switch (o.k) {
       case 'sha': {
-        const f = foe(o.tg, weak); if (!f || (g.has(p, 'keji') && p.hand.length > p.hp + 1 && p.hand.length < 10 && P(f[1]).hp > 1)) return;
+        const f = foe(o.tg, weak); if (!f || (g.can(p, 'keji') && p.hand.length > p.hp + 1 && p.hand.length < 10 && P(f[1]).hp > 1)) return;
         if (o.cmax === 2) { if (!shas && p.hand.length > 3) add(3, i, cheap(o.src, 2), [f[1]]); return; }
         if (spend > 7) return;
         const more = o.tg.filter(t => t !== f[1] && A(P(t)) < 0).slice(0, o.tmax - 1);
@@ -191,7 +197,7 @@ function playPhase(g, p, req, A, cost, cheap) {
       const T = KINDS[o.k].t, old = p.eq[T];
       if (!old) add(10, i, o.src);
       else if (T === 'w' && old.k !== 'liannu' && (o.k === 'liannu' ? shas > 1 : KINDS[o.k].r > KINDS[old.k].r)) add(6, i, o.src);
-      else if (g.has(p, 'xiaoji')) add(6, i, o.src);
+      else if (g.can(p, 'xiaoji')) add(6, i, o.src);
     }
   });
   if (!cand.length) return { cancel: true };

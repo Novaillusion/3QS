@@ -12,7 +12,7 @@ const SPEED = { cham: 2000, vua: 1000, nhanh: 500 }; // nghỉ giữa hai hành 
 class Room {
   constructor(code, opt = {}) {
     this.code = code; this.opt = opt; this.seats = []; this.host = null; this.game = null; this.chat = [];
-    this.speed = 'vua'; this.time = 30; this.heroes = 1;
+    this.speed = 'vua'; this.time = 30; this.heroes = 1; this.hidden = true;
     this.H = HEROES; this.roster = null; this.rv = 0; // bộ tướng do chủ phòng chỉnh; rv tăng mỗi lần đổi this.touched = Date.now(); this.timer = null;
   }
   get online() { return this.seats.filter(s => s.send).length; }
@@ -58,6 +58,7 @@ class Room {
       case 'speed': if (host && SPEED[m.v]) { this.speed = m.v; if (g) g.o.delay = SPEED[m.v]; } break;
       case 'time': if (host && !g && [15, 30, 60, 600].includes(m.v)) this.time = m.v; break;
       case 'heroes': if (host && !g && [1, 2].includes(m.v)) this.heroes = m.v; break;
+      case 'hidden': if (host && !g) this.hidden = !!m.v; break;
       case 'roster': { const r = host && !g && cleanRoster(m.data); if (r) { this.roster = r; this.H = build(r); this.rv++; } break; }
       case 'start': if (host && !g && this.seats.length >= 2 && !problem(this.H, this.seats.length, this.heroes)) this.start(); break;
       case 'again': if (host && g && (g.phase === 'over' || this.opt.solo)) this.reset(); break;
@@ -67,7 +68,7 @@ class Room {
   start() {
     for (let i = this.seats.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.seats[i], this.seats[j]] = [this.seats[j], this.seats[i]]; }
     this.seats.forEach((s, i) => { s.i = i; });
-    const g = this.game = new Game({ players: this.seats, dual: this.heroes === 2, heroes: this.H, ai, delay: SPEED[this.speed], timeout: this.time, onChange: () => this.push(), rng: this.opt.rng || Math.random });
+    const g = this.game = new Game({ players: this.seats, dual: this.heroes === 2, hidden: this.hidden, heroes: this.H, ai, delay: SPEED[this.speed], timeout: this.time, onChange: () => this.push(), rng: this.opt.rng || Math.random });
     g.run().catch(e => { console.error('Lỗi trong ván', this.code, e); if (this.game === g) { this.reset(); this.chat.push({ n: 'Hệ thống', text: 'Ván bị lỗi và đã dừng. Hãy bắt đầu ván mới.', q: (this.cq = (this.cq || 0) + 1) }); this.push(); } });
   }
   reset() {
@@ -83,7 +84,7 @@ class Room {
     this.seats.forEach((s, i) => {
       if (!s.send) return;
       if (s.rv !== this.rv) { s.rv = this.rv; s.send({ t: 'roster', code: this.code, data: this.roster }); }
-      const base = { code: this.code, host: this.host === s, chat: this.chat, speed: this.speed, time: this.time, heroes: this.heroes, rv: this.rv };
+      const base = { code: this.code, host: this.host === s, chat: this.chat, speed: this.speed, time: this.time, heroes: this.heroes, hidden: this.hidden, rv: this.rv };
       s.send(this.game ? Object.assign(base, { t: 'game', v: this.game.view(s.i) })
         : Object.assign(base, { t: 'lobby', me: i, problem: this.seats.length >= 2 ? problem(this.H, this.seats.length, this.heroes) : '', seats: this.seats.map(x => ({ name: x.name, bot: x.bot, host: this.host === x })) }));
     });
